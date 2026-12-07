@@ -15,23 +15,81 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 14px;border-top:1px solid var(--border)}.status-buttons{display:flex;flex-wrap:wrap;gap:6px}
 .status-buttons button{font-size:.8rem;padding:6px 9px;color:var(--status-color);border-color:color-mix(in srgb,var(--status-color) 45%,var(--border))}
 .status-buttons button[aria-pressed="true"]{font-weight:750;background:var(--status-color);border-color:var(--status-color);color:#17131a}
-.summary{display:grid;grid-template-columns:minmax(210px,1fr) 1.15fr;gap:28px;align-items:center;padding:clamp(16px,4vw,36px);background:var(--panel);border:1px solid var(--border);border-radius:18px}.ring{width:min(100%,260px);aspect-ratio:1;margin:auto;display:grid;place-items:center;border-radius:50%}.ring div{width:72%;aspect-ratio:1;background:var(--panel);border-radius:50%;display:grid;place-content:center;text-align:center;color:var(--muted)}.ring strong{display:block;color:var(--text);font-size:clamp(2rem,7vw,3.8rem);line-height:1}.legend{display:grid;gap:8px}.legend button{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:9px;text-align:left}.dot{width:10px;height:10px;border-radius:50%}.note{font-size:.85rem;margin-top:18px}[hidden]{display:none!important}
+.summary{display:grid;grid-template-columns:minmax(210px,1fr) 1.15fr;gap:28px;align-items:center;padding:clamp(16px,4vw,36px);background:var(--panel);border:1px solid var(--border);border-radius:18px}.ring{width:min(100%,260px);aspect-ratio:1;margin:auto;display:grid;place-items:center;border-radius:50%}.legend{display:grid;gap:8px}.legend button{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:9px;text-align:left}.dot{width:10px;height:10px;border-radius:50%}.note{font-size:.85rem;margin-top:18px}[hidden]{display:none!important}
 @media(max-width:620px){main{padding-top:14px}header{flex-wrap:wrap}.intro{padding-top:30px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.summary{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
 .chart-heading{margin:28px 0 8px;font-size:1.55rem}
 .platform-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
 .platform-chart{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:14px}
 .platform-chart .summary{border:0;padding:10px 0;grid-template-columns:minmax(90px,1fr) minmax(155px,1.3fr);gap:10px}
-.platform-chart .ring strong{font-size:clamp(1.35rem,5vw,2.4rem)}
+
 .platform-chart .legend button{font-size:.8rem;padding:6px;gap:4px}
 .ff-list{margin-top:12px;padding:10px 14px;border:1px solid var(--border);border-radius:8px}
 .ff-list summary{cursor:pointer}
 .ff-list li{margin:4px 0}
+
+:root{--accent:#cbf2ac;--panel:#171d29;--border:#333e51}
+body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),radial-gradient(ellipse at 4% 18%,#203532 0%,transparent 32rem),var(--bg)}
+.brand{font-size:clamp(1.35rem,4vw,1.9rem)}
+.dashboard{display:grid;gap:14px;margin-bottom:26px}
+.desk-card{min-width:0;padding:clamp(14px,3vw,24px);background:linear-gradient(145deg,#222b3c,var(--panel) 70%);border:1px solid var(--border);border-radius:16px}
+.desk-card h2{color:var(--accent);font-size:1.28rem}
+.desk-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+.desk-list{list-style:none;padding:0;margin:10px 0 0}
+.desk-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:5px 0;border-bottom:1px solid var(--border)}
+.desk-list li:last-child{border-bottom:0}
+.desk-list small{display:block;color:var(--muted)}
+.wish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));column-gap:18px}
+.wish-grid li:last-child{border-bottom:1px solid var(--border)}
+.wish-grid button{flex:none;padding:3px 8px}
+.wish-form{margin-top:12px;display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.wish-form label,.roulette-controls label{display:grid;gap:4px;font-size:.85rem;color:var(--muted);max-width:100%}
+.wish-form input,.wish-form select,.roulette-controls select{max-width:100%}
+.status-buttons button.plan-button{--status-color:#84d9f9;margin-inline-start:5px}
+.ring{position:relative;isolation:isolate;border:1px solid #bec9dd;box-shadow:0 12px 24px #080c18a8,inset 0 0 0 3px #f4f7ff6b}
+.ring::before,.ring::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.ring::before{inset:2%;background:repeating-radial-gradient(circle,#fff0 0 3px,#f6f7ff24 4px 5px,#1416280e 6px 7px),conic-gradient(from 25deg,#f7f9ff00,#f7f9ff66,#c5dfff00,#1d234045,#ffffff45,#f7f9ff00)}
+.ring::after{inset:43%;background:var(--bg);border:1px solid #dfe8ffbd;box-shadow:0 0 0 3px #1d273ea8,0 0 0 10px #e6ecff6c}
+.disc-total{font-weight:750;margin:0 0 8px;color:var(--text)}
+.ff-list{background:#121923}
+.ff-list li small{margin-left:8px;color:var(--muted)}
+.roulette{display:grid;grid-template-columns:minmax(108px,200px) 1fr;gap:clamp(14px,3vw,26px);align-items:center}
+.roulette-controls{min-width:0}
+.roulette-controls button{margin-top:8px}
+.wheel-frame{position:relative;margin:10px 4px}
+.wheel-frame::before{content:"";position:absolute;z-index:2;top:-7px;left:calc(50% - 8px);border:8px solid transparent;border-top:13px solid #edffbf}
+.wheel{touch-action:none;user-select:none;cursor:grab;width:100%;aspect-ratio:1;border-radius:50%;border:5px double #c2ccdf;background:radial-gradient(circle,#121722 0 10%,#b4d7e5 11% 13%,transparent 14%),repeating-conic-gradient(from -15deg,#427f86 0deg 29deg,#d9e8fc 29deg 30deg,#495882 30deg 59deg,#d9e8fc 59deg 60deg);box-shadow:0 8px 26px #0f141f}
+.wheel:active{cursor:grabbing}
+@media(max-width:420px){.status-buttons button.plan-button{margin-inline-start:0}.roulette{grid-template-columns:1fr}.wheel-frame{width:min(55%,190px);margin:10px auto}.wish-form label{flex:1 1 155px}}
 </style>
 </head>
 <body><main>
 <header><div class="brand">John<span>cave</span></div><nav aria-label="Ansicht"><button id="collection-tab" aria-current="page">Meine Spiele</button><button id="stats-tab">Statistik</button></nav></header>
 <section id="collection" aria-labelledby="collection-title">
 <div class="intro"><h1 id="collection-title">Meine Spiele</h1><p id="subtitle"></p></div>
+<div class="dashboard">
+<section class="desk-card" aria-labelledby="wish-title">
+<h2 id="wish-title">Wunschliste</h2>
+<ul id="wishes" class="desk-list wish-grid"></ul>
+<form id="wish-form" class="wish-form">
+<label>Spiel<input name="title" required maxlength="120"></label>
+<label>Plattform<select id="wish-platform" name="platform"><option value="">Offen</option></select></label>
+<button>Hinzufügen</button>
+</form>
+<p id="wish-feedback" role="status" hidden></p>
+</section>
+<div class="desk-columns">
+<section class="desk-card" aria-labelledby="playing-title"><h2 id="playing-title">Gerade im Spiel</h2><ul id="currently-playing" class="desk-list"></ul></section>
+<section class="desk-card" aria-labelledby="planned-title"><h2 id="planned-title">Als Nächstes</h2><ul id="planned-games" class="desk-list"></ul></section>
+</div>
+<section class="desk-card roulette" aria-labelledby="roulette-title">
+<div class="wheel-frame"><div id="wheel" class="wheel" aria-hidden="true"></div></div>
+<div class="roulette-controls"><h2 id="roulette-title">Spiele-Roulette</h2>
+<label>Plattform<select id="roulette-platform"><option value="">Alle Plattformen</option></select></label>
+<button type="button" id="spin">Drehen</button>
+<p id="roulette-result" role="status">Dreh die Scheibe mit dem Finger oder drück auf „Drehen“.</p>
+</div>
+</section>
+</div>
 <div class="csv-controls">
 <button type="button" id="csv-connect" hidden>CSV verbinden</button>
 <button type="button" id="csv-export">CSV exportieren</button>
@@ -47,7 +105,7 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
 </section>
 <section id="statistics" aria-labelledby="stats-title" hidden>
 <div class="intro"><h1 id="stats-title">Statistik</h1><p>Deine Sammlung nach Spielstatus. Tippe auf einen Status, um die Spiele zu sehen.</p></div>
-<div class="summary"><div class="ring" id="ring" aria-hidden="true"><div><strong id="total"></strong>Einträge</div></div><div class="legend" id="legend"></div></div>
+<div class="summary"><div class="ring" id="ring" aria-hidden="true"></div><div><p class="disc-total" id="total"></p><div class="legend" id="legend"></div></div></div>
 <p class="note">Die Pile of Shame zählt alle Spiele mit dem Status „Nicht angefangen“.</p>
 <h2 class="chart-heading">Final Fantasy</h2>
 <p class="note">Jeder Teil zählt einmal. Ein Abschluss auf einer Plattform zählt für den gesamten Teil. Zusammenstellungen werden hier in ihre einzelnen Spiele aufgeteilt. Remakes wie Final Fantasy VII Remake zählen als eigene Spiele.</p>
@@ -429,7 +487,7 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
     "XCOM: Enemy Unknown",
     "XCOM: Enemy Within"
   ],
-  "Xbox One": [
+  "Xbox Series / Xbox One": [
     "Final Fantasy XV — Special Edition",
     "Forza Horizon 2",
     "Forza Horizon 3",
@@ -438,6 +496,7 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
     "Gears 5",
     "Gears of War 4 — Ultimate Edition",
     "Halo 5: Guardians — Limited Edition",
+    "Halo Infinite",
     "Halo Wars 2",
     "Halo: The Master Chief Collection",
     "Hellblade: Senua’s Sacrifice",
@@ -447,9 +506,6 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
     "Rare Replay",
     "Ryse: Son of Rome",
     "Sunset Overdrive"
-  ],
-  "Xbox One / Series X": [
-    "Halo Infinite"
   ],
   "Nintendo Switch": [
     "Bayonetta",
@@ -1733,67 +1789,67 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Forza Horizon 2",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Forza Horizon 3",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Forza Horizon 4",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Forza Motorsport 7 — Ultimate Edition",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Gears 5",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Gears of War 4 — Ultimate Edition",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Halo 5: Guardians — Limited Edition",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Halo: The Master Chief Collection",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Minecraft",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "PlayerUnknown’s Battlegrounds",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Quantum Break",
     "finished"
   ],
   [
-    "Xbox One",
+    "Xbox Series / Xbox One",
     "Ryse: Son of Rome",
     "finished"
   ],
   [
-    "Xbox One / Series X",
+    "Xbox Series / Xbox One",
     "Halo Infinite",
     "finished"
   ],
@@ -2071,12 +2127,14 @@ const statusFilter = byId('status');
 const games = Object.entries(catalog).flatMap(([system,titles]) =>
   titles.map(title => ({system, title, id: JSON.stringify([system,title])}))
 );
+const xboxSystem = 'Xbox Series / Xbox One';
+const legacyXbox = ['Xbox One','Xbox One / Series X'];
 const snapshot = JSON.parse(byId('snapshot').textContent);
 const importedProgress = Object.fromEntries(snapshot.map(([system,title,status]) => [JSON.stringify([system,title]),status]));
 const ffTitles = JSON.parse(byId('ff-titles').textContent);
 let progress = {...importedProgress};
 function storageUnavailable() {
-  byId('storage-note').textContent = 'Dieser Browser blockiert die Speicherung. Änderungen gelten bis zum Schließen oder Neuladen der Seite.';
+  byId('storage-note').textContent = 'Dieser Browser blockiert die lokale Speicherung. Ohne verbundene CSV gelten Änderungen bis zum Neuladen.';
 }
 function readProgress(storageKey) {
   const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
@@ -2084,7 +2142,12 @@ function readProgress(storageKey) {
 }
 try {
   const saved = readProgress(key);
-  if (saved) progress = {...importedProgress, ...saved};
+  if (saved) {
+    for (const [id,status] of Object.entries(saved)) {
+      const [system,title] = JSON.parse(id);
+      progress[JSON.stringify([legacyXbox.includes(system) ? xboxSystem : system,title])] = status;
+    }
+  }
 } catch {
   storageUnavailable();
 }
@@ -2107,21 +2170,32 @@ function csvRow(game) {
 
 function csvText() {
   const rows = games.map(game =>
-    csvRow(game) + ';' + states.find(state => state.id === stateOf(game)).label
+    csvRow(game) + ';' + states.find(state => state.id === stateOf(game)).label + ';' + (planned.has(game.id) ? 'Ja' : 'Nein')
   );
-  return '\uFEFFPlattform;Titel;Spielstatus\r\n' + rows.join('\r\n') + '\r\n';
+  return '\uFEFFPlattform;Titel;Spielstatus;Geplant\r\n' + rows.join('\r\n') + '\r\n';
 }
 
 function isJohncaveCsv(contents) {
   const [header,...rows] = contents.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
-  const withStatus = header === 'Plattform;Titel;Spielstatus';
-  if (!withStatus && header !== 'Plattform;Titel') return false;
+  const headers = ['Plattform;Titel','Plattform;Titel;Spielstatus','Plattform;Titel;Spielstatus;Geplant'];
+  const version = headers.indexOf(header);
+  if (version < 0) return false;
   const catalogRows = new Set(games.map(csvRow));
   const statusLabels = new Set(states.map(state => state.label));
-  for (const row of rows) {
-    const separator = row.lastIndexOf(';');
-    if (withStatus && !statusLabels.has(row.slice(separator + 1))) return false;
-    if (!catalogRows.delete(withStatus ? row.slice(0,separator) : row)) return false;
+  for (let row of rows) {
+    if (version === 2) {
+      const separator = row.lastIndexOf(';');
+      if (!['Ja','Nein'].includes(row.slice(separator + 1))) return false;
+      row = row.slice(0,separator);
+    }
+    if (version >= 1) {
+      const separator = row.lastIndexOf(';');
+      if (!statusLabels.has(row.slice(separator + 1))) return false;
+      row = row.slice(0,separator);
+    }
+    const separator = row.indexOf(';');
+    if (legacyXbox.includes(row.slice(0,separator))) row = xboxSystem + row.slice(separator);
+    if (!catalogRows.delete(row)) return false;
   }
   return rows.length > 0;
 }
@@ -2185,7 +2259,224 @@ byId('csv-export').addEventListener('click', () => {
 function options(select, choices) {
   for (const [value,name] of choices) select.add(new Option(name,value));
 }
-options(platform, Object.keys(catalog).map(system => [system,system]));
+const plannedKey = 'johncave-planned-v1';
+const wishlistKey = 'johncave-wishlist-v1';
+const initialPlans = ['Final Fantasy Resonance','Resident Evil Requiem','Resident Evil 4','Saros']
+  .map(title => JSON.stringify(['PlayStation 5',title]));
+const initialWishes = [
+  ['Ghost of Tsushima'], ['Ghost of Yōtei'],
+  ['Hollow Knight: Silksong','PlayStation 5'], ['Hollow Knight: Silksong','Nintendo Switch 2'],
+  ['Hollow Knight','PlayStation 5'], ['Hollow Knight','Nintendo Switch 2'],
+  ['Xenoblade Chronicles 3'], ['Lies of P'], ['Like a Dragon: Infinite Wealth'],
+  ['Metaphor: ReFantazio'], ['Silent Hill 2'], ['The First Berserker: Khazan'],
+  ['Mario Kart World'], ['Marvel’s Spider-Man 2'], ['Demon Slayer 2'],
+  ['Trails in the Sky 1st Chapter'], ['Cyberpunk 2077'], ['Digimon Story: Time Stranger'],
+  ['The Adventures of Elliot: The Millennium Tales'], ['Yakuza Kiwami 3'],
+  ['Until Dawn'], ['Beast of Reincarnation'], ['Donkey Kong Bananza']
+];
+function readList(storageKey, fallback) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if (Array.isArray(saved)) return saved;
+  } catch {
+    storageUnavailable();
+  }
+  return fallback;
+}
+function remember(storageKey, data) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+  } catch {
+    storageUnavailable();
+  }
+}
+const planned = new Set(readList(plannedKey,initialPlans));
+let wishlist = readList(wishlistKey,initialWishes);
+
+function addGameLabel(item,title,system) {
+  const name = document.createElement('span');
+  name.textContent = title;
+  if (system) {
+    const platformLabel = document.createElement('small');
+    platformLabel.textContent = system;
+    name.append(platformLabel);
+  }
+  item.append(name);
+}
+function showGame(game) {
+  collectionFilter(game.system,'');
+  search.value = game.title;
+  renderGames();
+  search.focus();
+}
+function renderShortlist(id, items, empty) {
+  const list = byId(id);
+  list.replaceChildren();
+  if (!items.length) {
+    const item = document.createElement('li');
+    item.textContent = empty;
+    list.append(item);
+  }
+  for (const game of items) {
+    const item = document.createElement('li');
+    addGameLabel(item,game.title,game.system);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Anzeigen';
+    button.setAttribute('aria-label',game.title + ' in der Sammlung anzeigen');
+    button.addEventListener('click', () => showGame(game));
+    item.append(button);
+    list.append(item);
+  }
+}
+function renderDashboard() {
+  renderShortlist('currently-playing',games.filter(game => stateOf(game) === 'playing'),'Gerade ist kein Spiel in Arbeit.');
+  renderShortlist('planned-games',games.filter(game => planned.has(game.id)),'Noch kein Spiel vorgemerkt.');
+}
+const wishFeedback = byId('wish-feedback');
+function renderWishes() {
+  const list = byId('wishes');
+  list.replaceChildren();
+  for (const [index,[title,system]] of wishlist.entries()) {
+    const item = document.createElement('li');
+    addGameLabel(item,title,system);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label',title + (system ? ' für ' + system : '') + ' von der Wunschliste entfernen');
+    remove.addEventListener('click', () => {
+      wishlist.splice(index,1);
+      remember(wishlistKey,wishlist);
+      wishFeedback.hidden = false;
+      wishFeedback.textContent = title + ' entfernt.';
+      renderWishes();
+      (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? byId('wish-form').elements.title).focus();
+    });
+    item.append(remove);
+    list.append(item);
+  }
+}
+byId('wish-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const title = form.elements.title.value.trim();
+  const system = form.elements.platform.value;
+  if (!title) return;
+  wishFeedback.hidden = false;
+  if (wishlist.some(([name,device]) => searchText(name) === searchText(title) && (device || '') === system)) {
+    wishFeedback.textContent = 'Dieser Wunsch steht bereits auf der Liste.';
+    return;
+  }
+  wishlist.push([title,system]);
+  remember(wishlistKey,wishlist);
+  wishFeedback.textContent = title + ' hinzugefügt.';
+  form.reset();
+  renderWishes();
+});
+
+const wheel = byId('wheel');
+const spin = byId('spin');
+const roulettePlatform = byId('roulette-platform');
+const rouletteResult = byId('roulette-result');
+let angle = 0;
+let dragging = null;
+let active = false;
+const circle = Math.PI * 2;
+const wrapAngle = value => ((value % circle) + circle) % circle;
+function drawWheel() {
+  wheel.style.transform = 'rotate(' + angle + 'rad)';
+}
+function pickPool() {
+  return games.filter(game => stateOf(game) === 'unplayed' && (!roulettePlatform.value || game.system === roulettePlatform.value));
+}
+function updateRouletteResult(game) {
+  if (!game) {
+    rouletteResult.textContent = 'Für diese Auswahl gibt es keine ungespielten Spiele.';
+    return;
+  }
+  rouletteResult.textContent = game.title + ' · ' + game.system;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Spiel anzeigen';
+  button.addEventListener('click', () => showGame(game));
+  rouletteResult.append(' ',button);
+}
+function coast(velocity) {
+  const pool = pickPool();
+  if (!pool.length) {
+    updateRouletteResult(null);
+    return;
+  }
+  const startingSlot = Math.random() * pool.length;
+  const acceleration = 8.5;
+  const duration = Math.abs(velocity) / acceleration;
+  const initialAngle = angle;
+  const started = performance.now();
+  active = true;
+  spin.disabled = true;
+  roulettePlatform.disabled = true;
+  rouletteResult.textContent = 'Das Rad dreht sich …';
+  function tick(now) {
+    const elapsed = Math.min(duration,(now - started) / 1000);
+    angle = initialAngle + velocity * elapsed - Math.sign(velocity) * acceleration * elapsed ** 2 / 2;
+    drawWheel();
+    if (elapsed < duration) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    const eligible = pool.filter(game => stateOf(game) === 'unplayed');
+    const fraction = wrapAngle(-angle + startingSlot / pool.length * circle) / circle;
+    updateRouletteResult(eligible[Math.floor(fraction * eligible.length)]);
+    active = false;
+    spin.disabled = false;
+    roulettePlatform.disabled = false;
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) tick(started + duration * 1000 + 1);
+  else requestAnimationFrame(tick);
+}
+function pointerAngle(event) {
+  const bounds = wheel.getBoundingClientRect();
+  return Math.atan2(event.clientY - bounds.top - bounds.height / 2,event.clientX - bounds.left - bounds.width / 2);
+}
+wheel.addEventListener('pointerdown', event => {
+  if (active || dragging || event.button !== 0) return;
+  dragging = {id:event.pointerId, angle:pointerAngle(event), at:event.timeStamp, velocity:0, distance:0};
+  wheel.setPointerCapture(event.pointerId);
+});
+wheel.addEventListener('pointermove', event => {
+  if (dragging?.id !== event.pointerId) return;
+  const next = pointerAngle(event);
+  const delta = wrapAngle(next - dragging.angle + Math.PI) - Math.PI;
+  const seconds = Math.max(.008,(event.timeStamp - dragging.at) / 1000);
+  dragging.velocity = dragging.velocity * .35 + delta / seconds * .65;
+  dragging.distance += Math.abs(delta);
+  dragging.angle = next;
+  dragging.at = event.timeStamp;
+  angle += delta;
+  drawWheel();
+});
+wheel.addEventListener('pointerup', event => {
+  if (dragging?.id !== event.pointerId) return;
+  const {velocity,distance,at} = dragging;
+  dragging = null;
+  if (distance < .12) return;
+  const speed = Math.min(19,Math.abs(velocity) * Math.exp(-(event.timeStamp - at) / 110));
+  coast(Math.sign(velocity || 1) * Math.max(.5,speed));
+});
+wheel.addEventListener('pointercancel', () => { dragging = null; });
+wheel.addEventListener('lostpointercapture', () => { dragging = null; });
+spin.addEventListener('click', () => { if (!active && !dragging) coast(12 + Math.random() * 5); });
+roulettePlatform.addEventListener('change', () => {
+  const count = pickPool().length;
+  rouletteResult.textContent = count ? count + ' ungespielte Spiele zur Auswahl.' : 'Für diese Auswahl gibt es keine ungespielten Spiele.';
+});
+
+const platformChoices = Object.keys(catalog).map(system => [system,system]);
+options(platform,platformChoices);
+options(roulettePlatform,platformChoices);
+options(byId('wish-platform'),platformChoices);
+renderWishes();
+renderDashboard();
 options(statusFilter, states.map(state => [state.id,state.label]));
 byId('subtitle').textContent = games.length + ' Einträge auf ' + Object.keys(catalog).length + ' Plattformen';
 
@@ -2223,6 +2514,7 @@ function renderGames() {
       buttons.className = 'status-buttons';
       buttons.setAttribute('role','group');
       buttons.setAttribute('aria-label','Spielstatus für ' + game.title + ' auf ' + system);
+      const statusChoices = [];
       for (const state of states) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -2237,17 +2529,33 @@ function renderGames() {
             storageUnavailable();
           }
           saveCsv();
+          renderDashboard();
           if (statusFilter.value && statusFilter.value !== state.id) {
             renderGames();
             statusFilter.focus();
           } else {
-            for (const choice of buttons.children) {
+            for (const choice of statusChoices) {
               choice.setAttribute('aria-pressed',String(choice === button));
             }
           }
         });
+        statusChoices.push(button);
         buttons.append(button);
       }
+      const plan = document.createElement('button');
+      plan.type = 'button';
+      plan.className = 'plan-button';
+      plan.textContent = 'Geplant';
+      plan.setAttribute('aria-pressed',String(planned.has(game.id)));
+      plan.addEventListener('click', () => {
+        if (planned.has(game.id)) planned.delete(game.id);
+        else planned.add(game.id);
+        remember(plannedKey,[...planned]);
+        plan.setAttribute('aria-pressed',String(planned.has(game.id)));
+        saveCsv();
+        renderDashboard();
+      });
+      buttons.append(plan);
       row.append(title,buttons);
       section.append(row);
     }
@@ -2270,13 +2578,13 @@ function chartElements(container) {
   const ring = document.createElement('div');
   ring.className = 'ring';
   ring.setAttribute('aria-hidden','true');
-  const center = document.createElement('div');
-  const total = document.createElement('strong');
-  center.append(total,'Einträge');
-  ring.append(center);
+  const info = document.createElement('div');
+  const total = document.createElement('p');
+  total.className = 'disc-total';
   const legend = document.createElement('div');
   legend.className = 'legend';
-  box.append(ring,legend);
+  info.append(total,legend);
+  box.append(ring,info);
   container.append(box);
   return {ring,total,legend};
 }
@@ -2285,7 +2593,7 @@ function drawChart({ring,total,legend}, statuses, onSelect) {
   let offset = 0;
   const stops = [];
   legend.replaceChildren();
-  total.textContent = statuses.length;
+  total.textContent = statuses.length + (statuses.length === 1 ? ' Eintrag' : ' Einträge');
   for (const state of states) {
     const count = statuses.filter(status => status === state.id).length;
     if (count) {
@@ -2309,15 +2617,17 @@ function drawChart({ring,total,legend}, statuses, onSelect) {
 
 function finalFantasyProgress() {
   const statusesByTitle = new Map();
+  const plannedTitles = new Set();
   for (const game of games) {
     for (const title of ffTitles[game.title] ?? []) {
       if (!statusesByTitle.has(title)) statusesByTitle.set(title,new Set());
       statusesByTitle.get(title).add(stateOf(game));
+      if (planned.has(game.id)) plannedTitles.add(title);
     }
   }
   const priority = ['finished','playing','abandoned','unplayed'];
   return [...statusesByTitle].map(([title,statuses]) => ({
-    title, status:priority.find(status => statuses.has(status))
+    title, status:priority.find(status => statuses.has(status)), planned:plannedTitles.has(title)
   }));
 }
 
@@ -2331,25 +2641,37 @@ function renderStats() {
   const chart = chartElements(ffChart);
   const details = document.createElement('details');
   details.className = 'ff-list';
+  details.open = true;
   const label = document.createElement('summary');
   const list = document.createElement('ul');
   details.append(label,list);
   ffChart.append(details);
-  function showFinalFantasyTitles(status = '') {
-    label.textContent = states.find(state => state.id === status)?.label || 'Alle Final-Fantasy-Titel';
+  function showFinalFantasyTitles(status = 'todo') {
+    const matches = ffGames.filter(game => status === 'todo' ? game.status !== 'finished' : game.status === status);
+    label.textContent = (status === 'todo' ? 'Noch offen' : states.find(state => state.id === status).label) + ' (' + matches.length + ')';
     list.replaceChildren();
-    for (const game of ffGames.filter(game => !status || game.status === status)) {
+    for (const game of matches) {
       const item = document.createElement('li');
-      item.textContent = game.title;
+      const badge = document.createElement('small');
+      badge.textContent = states.find(state => state.id === game.status).label + (game.planned ? ' · Geplant' : '');
+      item.append(game.title,badge);
       list.append(item);
     }
-    if (!list.children.length) {
+    if (!matches.length) {
       const item = document.createElement('li');
-      item.textContent = 'Keine Titel mit diesem Status.';
+      item.textContent = 'Keine Titel in dieser Auswahl.';
       list.append(item);
     }
   }
   showFinalFantasyTitles();
+  const openButton = document.createElement('button');
+  openButton.type = 'button';
+  openButton.textContent = 'Alle offenen Teile';
+  openButton.addEventListener('click', () => {
+    showFinalFantasyTitles();
+    details.open = true;
+  });
+  details.insertBefore(openButton,list);
   drawChart(chart, ffGames.map(game => game.status), status => {
     showFinalFantasyTitles(status);
     details.open = true;
