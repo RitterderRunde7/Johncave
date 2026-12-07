@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Johncave · Spielesammlung</title>
+<style>
+:root{color-scheme:dark;--bg:#101117;--panel:#191b25;--border:#343647;--text:#f4f3fa;--muted:#b3b0c6;--accent:#d9fa83;--violet:#b8a6ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0%,#28233e 0%,transparent 42rem),var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1080px,calc(100% - 32px));margin:auto;padding:30px 0 64px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--border);padding-bottom:18px}.brand{font-weight:850;font-size:1.35rem;letter-spacing:-.05em}.brand span{color:var(--accent)}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button,select,input{border-radius:8px;border:1px solid var(--border);background:#14151e;padding:9px 12px}button:hover{border-color:var(--violet)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+nav{display:flex;gap:6px}nav button{background:transparent;border-color:transparent}nav button[aria-current="page"]{color:var(--accent);background:#222834;border-color:#40465a}.intro{padding:42px 0 25px}h1{font-size:clamp(2.5rem,8vw,5.75rem);letter-spacing:-.085em;line-height:.98;margin:0 0 18px}h2{font-size:1.1rem;margin:0}p{margin:.5rem 0;color:var(--muted)}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:14px}.filters label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}.filters input,.filters select{min-width:0;width:100%;font-size:1rem}
+.results{margin:16px 0}.group{margin:14px 0;background:var(--panel);border:1px solid var(--border);border-radius:13px;overflow:hidden}.group h2{padding:12px 15px;background:#232536;display:flex;justify-content:space-between;gap:8px}.group h2 span{color:var(--violet);font-weight:600}
+.row{display:grid;grid-template-columns:1fr minmax(160px,24%);gap:10px;align-items:center;padding:9px 14px;border-top:1px solid var(--border)}.row select{font-size:.875rem;min-width:0}
+.summary{display:grid;grid-template-columns:minmax(210px,1fr) 1.15fr;gap:28px;align-items:center;padding:clamp(16px,4vw,36px);background:var(--panel);border:1px solid var(--border);border-radius:18px}.ring{width:min(100%,260px);aspect-ratio:1;margin:auto;display:grid;place-items:center;border-radius:50%}.ring div{width:72%;aspect-ratio:1;background:var(--panel);border-radius:50%;display:grid;place-content:center;text-align:center;color:var(--muted)}.ring strong{display:block;color:var(--text);font-size:clamp(2rem,7vw,3.8rem);line-height:1}.legend{display:grid;gap:8px}.legend button{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:9px;text-align:left}.dot{width:10px;height:10px;border-radius:50%}.note{font-size:.85rem;margin-top:18px}[hidden]{display:none!important}
+@media(max-width:620px){main{padding-top:14px}header{flex-wrap:wrap}.intro{padding-top:30px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.summary{grid-template-columns:1fr}.row{grid-template-columns:1fr}.row select{width:100%}}
+</style>
+</head>
+<body><main>
+<header><div class="brand">John<span>cave</span></div><nav aria-label="Ansicht"><button id="collection-tab" aria-current="page">Meine Spiele</button><button id="stats-tab">Statistik</button></nav></header>
+<section id="collection" aria-labelledby="collection-title">
+<div class="intro"><h1 id="collection-title">Meine Spiele</h1><p id="subtitle"></p></div>
+<div class="filters">
+<label>Titel suchen<input id="search" type="search" placeholder="z. B. Final Fantasy"></label>
+<label>Plattform<select id="platform"><option value="">Alle Plattformen</option></select></label>
+<label>Spielstatus<select id="status"><option value="">Alle Spielstände</option></select></label>
+</div>
+<p class="results" id="results" aria-live="polite"></p>
+<div id="groups"></div>
+</section>
+<section id="statistics" aria-labelledby="stats-title" hidden>
+<div class="intro"><h1 id="stats-title">Statistik</h1><p>Deine Sammlung nach Spielstatus. Tippe auf einen Status, um die Spiele zu sehen.</p></div>
+<div class="summary"><div class="ring" id="ring" aria-hidden="true"><div><strong id="total"></strong>Einträge</div></div><div class="legend" id="legend"></div></div>
+<p class="note">Die Pile of Shame zählt die Spiele, die du als „Nicht angefangen“ markierst.</p>
+</section>
+<p class="note" id="storage-note">Spielstände werden in diesem Browser gespeichert.</p>
+</main>
+<script id="catalog" type="application/json">
+{
+  "PlayStation 1": [
+    "Final Fantasy IX",
+    "Final Fantasy VII",
+    "Final Fantasy VIII",
+    "Metal Gear Solid",
+    "The Legend of Dragoon"
+  ],
+  "PlayStation 2": [
+    "Devil May Cry",
+    "Devil May Cry 2",
+    "Devil May Cry 3 — Special Edition",
+    "Dirge of Cerberus: Final Fantasy VII",
+    "Dragon Ball Z: Budokai 3",
+    "Final Fantasy X",
+    "Final Fantasy X-2",
+    "Final Fantasy XII",
+    "Kingdom Hearts",
+    "Kingdom Hearts II",
+    "Max Payne",
+    "Max Payne 2",
+    "Metal Gear Solid 2: Substance",
+    "Metal Gear Solid 3: Subsistence",
+    "Need for Speed: Underground",
+    "Project Zero",
+    "Resident Evil 4",
+    "Zone of the Enders"
+  ],
+  "PlayStation 3": [
+    "Aliens vs. Predator",
+    "Aliens: Colonial Marines",
+    "Assassin’s Creed",
+    "Assassin’s Creed II",
+    "Assassin’s Creed III",
+    "Assassin’s Creed: Brotherhood",
+    "Assassin’s Creed: Revelations",
+    "Asura’s Wrath",
+    "Battlefield 3 — Limited Edition",
+    "Battlefield: Bad Company",
+    "Battlefield: Bad Company 2",
+    "Bayonetta",
+    "Beyond: Two Souls",
+    "BioShock",
+    "BioShock 2",
+    "BioShock Infinite",
+    "Blur",
+    "Borderlands Triple Pack",
+    "Brütal Legend",
+    "Bulletstorm — Limited Edition",
+    "Castlevania: Lords of Shadow 2",
+    "Castlevania: Lords of Shadow Collection",
+    "Colin McRae: DiRT 2",
+    "Crysis 2 — Limited Edition",
+    "Crysis 3 — Hunter Edition",
+    "Dante’s Inferno",
+    "Dark Souls II",
+    "Dark Souls — Prepare to Die Edition",
+    "Darksiders",
+    "Darksiders II",
+    "Dead Space",
+    "Dead Space 2 — Limited Edition",
+    "Dead Space 3 — Limited Edition",
+    "Demon’s Souls",
+    "Devil May Cry 4",
+    "DiRT 3 — Complete Edition",
+    "Dishonored — Spiel des Jahres Edition",
+    "DmC: Devil May Cry",
+    "Dragon Age II",
+    "Dragon Age: Origins — Ultimate Edition",
+    "Dragon Ball Z: Budokai HD Collection",
+    "Dragon Ball Z: Burst Limit",
+    "Dragon’s Dogma: Dark Arisen",
+    "Drakengard 3",
+    "Eternal Sonata",
+    "Fallout 3 — Game of the Year Edition",
+    "Far Cry 3",
+    "Final Fantasy X/X-2 HD Remaster",
+    "Final Fantasy XIII",
+    "Final Fantasy XIII-2",
+    "God of War Collection",
+    "God of War Collection Volume II",
+    "God of War III",
+    "God of War: Ascension",
+    "Gran Turismo 5 — Academy Edition",
+    "Gran Turismo 6",
+    "Grand Theft Auto IV: Episodes from Liberty City",
+    "Grand Theft Auto V",
+    "Heavenly Sword",
+    "Heavy Rain — Move Edition",
+    "Hitman: Absolution",
+    "inFamous",
+    "inFamous 2",
+    "Killzone 2",
+    "Killzone 3",
+    "Kingdom Hearts HD 1.5 ReMIX",
+    "Kingdom Hearts HD 2.5 ReMIX",
+    "L.A. Noire",
+    "Lightning Returns: Final Fantasy XIII",
+    "LittleBigPlanet",
+    "Mass Effect Trilogy",
+    "Max Payne 3",
+    "Metal Gear Rising: Revengeance",
+    "Metal Gear Solid 4: Guns of the Patriots",
+    "Metal Gear Solid HD Collection",
+    "Mirror’s Edge",
+    "Naruto Shippuden: Ultimate Ninja Storm 2",
+    "Naruto Shippuden: Ultimate Ninja Storm 3",
+    "Naruto Shippuden: Ultimate Ninja Storm Generations",
+    "Naruto Shippuden: Ultimate Ninja Storm Revolution",
+    "Naruto: Ultimate Ninja Storm",
+    "Need for Speed: Hot Pursuit",
+    "Need for Speed: Most Wanted — Limited Edition",
+    "Need for Speed: Shift",
+    "Need for Speed: The Run — Limited Edition",
+    "Ni no Kuni: Der Fluch der Weißen Königin",
+    "NieR",
+    "Portal 2",
+    "Pure",
+    "Rayman Origins",
+    "Resident Evil 5 — Gold Edition",
+    "Resident Evil 6",
+    "Resistance 2",
+    "Resistance 3",
+    "Resistance: Fall of Man",
+    "Shift 2: Unleashed — Limited Edition",
+    "South Park: The Stick of Truth",
+    "Star Ocean: The Last Hope International",
+    "Tales of Symphonia Chronicles + Tales of Graces f",
+    "Tales of Xillia + Tales of Xillia 2",
+    "Uncharted 2: Among Thieves",
+    "Uncharted 3: Drake’s Deception",
+    "Uncharted: Drakes Schicksal"
+  ],
+  "PlayStation 4": [
+    "Bayonetta & Vanquish — 10th Anniversary Bundle",
+    "BioShock: The Collection",
+    "Bloodborne — Game of the Year Edition",
+    "Chained Echoes",
+    "CrossCode",
+    "Dark Souls II: Scholar of the First Sin",
+    "Dark Souls III — Game of the Year Edition",
+    "Dark Souls Remastered",
+    "Darksiders Genesis",
+    "Darksiders II — Deathinitive Edition",
+    "Darksiders III",
+    "Darksiders — Warmastered Edition",
+    "Days Gone",
+    "Devil May Cry 4 — Special Edition",
+    "Devil May Cry HD Collection",
+    "Die Zwerge",
+    "Dissidia Final Fantasy NT",
+    "DmC: Devil May Cry — Definitive Edition",
+    "Dragon Age: Inquisition",
+    "Dragon Ball FighterZ",
+    "Dragon Ball Z: Kakarot",
+    "Dragon Quest XI S: Streiter des Schicksals — Definitive Edition",
+    "Dragon’s Dogma: Dark Arisen",
+    "Final Fantasy I–VI Collection — Anniversary Edition",
+    "Final Fantasy Type-0 HD",
+    "Final Fantasy VII Remake",
+    "Final Fantasy VIII Remastered",
+    "Final Fantasy X/X-2 HD Remaster",
+    "Final Fantasy XII: The Zodiac Age",
+    "Final Fantasy XV",
+    "God of War",
+    "God of War III Remastered",
+    "Gran Turismo Sport",
+    "Grand Theft Auto V",
+    "Gravity Rush 2",
+    "Gravity Rush Remastered",
+    "Hollow Knight",
+    "Jump Force",
+    "Killzone: Shadow Fall",
+    "Kingdom Hearts HD 1.5 + 2.5 ReMIX",
+    "Kingdom Hearts HD 2.8 Final Chapter Prologue",
+    "Kingdom Hearts III",
+    "Marvel’s Spider-Man",
+    "Mass Effect Legendary Edition",
+    "Mass Effect: Andromeda",
+    "Metal Gear Solid V: The Definitive Experience",
+    "Metal Gear Survive",
+    "Metro Exodus",
+    "Metro Redux",
+    "Mittelerde: Mordors Schatten — Game of the Year Edition",
+    "Mittelerde: Schatten des Krieges — Definitive Edition",
+    "Monster Hunter World: Iceborne — Master Edition",
+    "Naruto Shippuden: Ultimate Ninja Storm 4 Road to Boruto",
+    "Naruto Shippuden: Ultimate Ninja Storm Trilogy",
+    "NieR Replicant ver.1.22474487139…",
+    "NieR:Automata — Game of the YoRHa Edition",
+    "Octopath Traveler II",
+    "Persona 5 Royal — Steelbook Edition",
+    "Resident Evil 4",
+    "Secret of Mana",
+    "Sekiro: Shadows Die Twice",
+    "Shadow of the Colossus",
+    "South Park: Die rektakuläre Zerreißprobe",
+    "South Park: The Stick of Truth",
+    "Tales of Berseria",
+    "Tales of Symphonia Remastered",
+    "Tales of Vesperia — Definitive Edition",
+    "Tales of Zestiria",
+    "The Evil Within",
+    "The Evil Within 2",
+    "The Last Guardian",
+    "The Last of Us Part II",
+    "The Last of Us Remastered",
+    "The Order: 1886",
+    "The Witcher 3: Wild Hunt — Game of the Year Edition",
+    "Trials of Mana",
+    "Uncharted 4: A Thief’s End",
+    "Uncharted: The Lost Legacy",
+    "Uncharted: The Nathan Drake Collection — Special Edition",
+    "Until Dawn",
+    "Wizard of Legend",
+    "World of Final Fantasy",
+    "Ys IX: Monstrum Nox",
+    "Ys Origin",
+    "Ys VIII: Lacrimosa of Dana",
+    "Ys: Memories of Celceta"
+  ],
+  "PlayStation 5": [
+    "A Plague Tale: Innocence",
+    "A Plague Tale: Requiem",
+    "Astro Bot",
+    "Black Myth: Wukong",
+    "Clair Obscur: Expedition 33",
+    "Crisis Core: Final Fantasy VII Reunion",
+    "Dead Space",
+    "Death Stranding 2: On the Beach",
+    "Death Stranding Director’s Cut",
+    "Demon Slayer: Kimetsu no Yaiba – The Hinokami Chronicles",
+    "Demon’s Souls",
+    "Devil May Cry 5 — Special Edition",
+    "Dragon Age: The Veilguard",
+    "Dragon Ball Z: Kakarot",
+    "Dragon Ball: Sparking! Zero",
+    "Dragon’s Dogma 2",
+    "Elden Ring",
+    "Elden Ring Nightreign — Seekers Edition",
+    "Final Fantasy Resonance",
+    "Final Fantasy VII Rebirth",
+    "Final Fantasy VII Remake Intergrade",
+    "Final Fantasy XVI",
+    "Forspoken",
+    "Ghostwire: Tokyo",
+    "God of War Ragnarök",
+    "Gran Turismo 7",
+    "Grand Theft Auto V",
+    "Halo: Campaign Evolved",
+    "Hitman World of Assassination",
+    "Marvel’s Spider-Man: Miles Morales",
+    "Metal Gear Solid Delta: Snake Eater — Deluxe Edition",
+    "Metal Gear Solid: Master Collection Vol. 1",
+    "Metal Gear Solid: Master Collection Vol. 2",
+    "Metro Exodus",
+    "Monster Hunter Wilds",
+    "Naruto x Boruto: Ultimate Ninja Storm Connections",
+    "Pragmata",
+    "Resident Evil 2",
+    "Resident Evil 3",
+    "Resident Evil 4",
+    "Resident Evil 7 biohazard — Gold Edition",
+    "Resident Evil Requiem",
+    "Resident Evil Village — Gold Edition",
+    "Returnal",
+    "Rise of the Ronin",
+    "Saros",
+    "Star Ocean: The Second Story R",
+    "Stellar Blade",
+    "Stranger of Paradise: Final Fantasy Origin",
+    "Tales of Arise",
+    "Tales of Berseria Remastered",
+    "Tales of Xillia Remastered",
+    "The Last of Us Part I",
+    "The Last of Us Part II Remastered",
+    "The Nioh Collection",
+    "The Witcher 3: Wild Hunt — Complete Edition",
+    "Uncharted: Legacy of Thieves Collection",
+    "Visions of Mana",
+    "Yakuza Series 20th Anniversary Edition"
+  ],
+  "PSP": [
+    "Crisis Core: Final Fantasy VII",
+    "Dragon Ball Z: Shin Budokai 2",
+    "Final Fantasy",
+    "Final Fantasy II",
+    "Final Fantasy Tactics: The War of the Lions",
+    "Kingdom Hearts: Birth by Sleep",
+    "Metal Gear Solid: Peace Walker"
+  ],
+  "Xbox": [
+    "Beyond Good & Evil",
+    "Fable",
+    "Halo 2",
+    "Halo: Combat Evolved"
+  ],
+  "Xbox 360": [
+    "Fable III",
+    "Halo Wars",
+    "Halo: Reach"
+  ],
+  "Xbox One": [
+    "Halo 5: Guardians — Limited Edition"
+  ],
+  "Nintendo Switch": [
+    "Bayonetta",
+    "Bayonetta 2",
+    "Bayonetta 3",
+    "Cadence of Hyrule: Crypt of the NecroDancer Featuring The Legend of Zelda",
+    "Donkey Kong Country: Tropical Freeze",
+    "Final Fantasy IX",
+    "Final Fantasy I–VI Collection",
+    "Final Fantasy VII & Final Fantasy VIII Remastered — Twin Pack",
+    "Final Fantasy X/X-2 HD Remaster",
+    "Final Fantasy XII: The Zodiac Age",
+    "Hollow Knight",
+    "Hyrule Warriors — Definitive Edition",
+    "Hyrule Warriors: Zeit der Verheerung",
+    "Luigi’s Mansion 3",
+    "Mario + Rabbids Kingdom Battle",
+    "Mario + Rabbids Sparks of Hope",
+    "Mario Kart 8 Deluxe",
+    "Metroid Dread",
+    "Metroid Prime Remastered",
+    "New Super Mario Bros. U Deluxe",
+    "Paper Mario: The Origami King",
+    "Pokémon Karmesin",
+    "Pokémon Legenden: Arceus",
+    "Pokémon Leuchtende Perle",
+    "Pokémon Schwert + Erweiterungspass",
+    "Pokémon Tekken DX",
+    "Pokémon: Let’s Go, Pikachu!",
+    "Super Mario 3D All-Stars",
+    "Super Mario 3D World + Bowser’s Fury",
+    "Super Mario Galaxy + Super Mario Galaxy 2",
+    "Super Mario Maker 2",
+    "Super Mario Odyssey",
+    "Super Mario RPG",
+    "Super Smash Bros. Ultimate",
+    "The Legend of Zelda: Echoes of Wisdom",
+    "The Legend of Zelda: Link’s Awakening",
+    "The Legend of Zelda: Skyward Sword HD",
+    "Yoshi’s Crafted World"
+  ],
+  "Nintendo Switch 2": [
+    "Metroid Prime 4: Beyond",
+    "Pokémon-Legenden: Z-A",
+    "Super Mario Bros. Wonder + Gemeinsam im Bellabel-Park",
+    "The Legend of Zelda: Breath of the Wild",
+    "The Legend of Zelda: Ocarina of Time",
+    "The Legend of Zelda: Tears of the Kingdom",
+    "Xenoblade Chronicles X: Definitive Edition"
+  ],
+  "PC": [
+    "Final Fantasy XV Windows Edition"
+  ]
+}
+</script>
+<script>
+const catalog = JSON.parse(document.getElementById('catalog').textContent);
+const states = [
+  {id:'unplayed', label:'Nicht angefangen', stat:'Pile of Shame', color:'#d9fa83'},
+  {id:'playing', label:'In Arbeit', color:'#b8a6ff'},
+  {id:'finished', label:'Durchgespielt', color:'#6adbc8'},
+  {id:'open', label:'Status offen', color:'#62677c'}
+];
+const key = 'johncave-progress-v1';
+const byId = id => document.getElementById(id);
+const groups = byId('groups');
+const search = byId('search');
+const platform = byId('platform');
+const statusFilter = byId('status');
+const games = Object.entries(catalog).flatMap(([system,titles]) =>
+  titles.map(title => ({system, title, id: JSON.stringify([system,title])}))
+);
+let progress = {};
+function storageUnavailable() {
+  byId('storage-note').textContent = 'Dieser Browser blockiert die Speicherung. Änderungen gelten bis zum Schließen oder Neuladen der Seite.';
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(key) || '{}');
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) progress = saved;
+} catch {
+  storageUnavailable();
+}
+const stateOf = game => states.find(state => state.id === progress[game.id])?.id || 'open';
+const searchText = value => value.toLocaleLowerCase('de').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const orderedStates = [...states.slice(-1), ...states.slice(0,-1)];
+
+function options(select, choices) {
+  for (const [value,name] of choices) select.add(new Option(name,value));
+}
+options(platform, Object.keys(catalog).map(system => [system,system]));
+options(statusFilter, orderedStates.map(state => [state.id,state.label]));
+byId('subtitle').textContent = games.length + ' Einträge auf ' + Object.keys(catalog).length + ' Plattformen';
+
+function renderGames() {
+  const terms = searchText(search.value).split(' ').filter(Boolean);
+  const matches = games.filter(game =>
+    (!platform.value || game.system === platform.value) &&
+    (!statusFilter.value || stateOf(game) === statusFilter.value) &&
+    terms.every(term => term.length === 1
+      ? searchText(game.title).split(' ').includes(term)
+      : searchText(game.title).includes(term))
+  );
+  byId('results').textContent = matches.length === 1 ? '1 Eintrag' : matches.length + ' Einträge';
+  groups.replaceChildren();
+  if (!matches.length) {
+    groups.textContent = 'Keine Spiele für diese Auswahl gefunden.';
+    return;
+  }
+  for (const system of Object.keys(catalog)) {
+    const titles = matches.filter(game => game.system === system);
+    if (!titles.length) continue;
+    const section = document.createElement('section');
+    section.className = 'group';
+    const heading = document.createElement('h2');
+    const count = document.createElement('span');
+    count.textContent = titles.length;
+    heading.append(system, count);
+    section.append(heading);
+    for (const game of titles) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const title = document.createElement('span');
+      title.textContent = game.title;
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', 'Spielstatus für ' + game.title + ' auf ' + system);
+      options(select, orderedStates.map(state => [state.id,state.label]));
+      select.value = stateOf(game);
+      select.addEventListener('change', () => {
+        if (select.value === 'open') delete progress[game.id];
+        else progress[game.id] = select.value;
+        try {
+          localStorage.setItem(key,JSON.stringify(progress));
+        } catch {
+          storageUnavailable();
+        }
+        if (statusFilter.value) {
+          renderGames();
+          statusFilter.focus();
+        }
+      });
+      row.append(title,select);
+      section.append(row);
+    }
+    groups.append(section);
+  }
+}
+
+function renderStats() {
+  let offset = 0;
+  const stops = [];
+  const legend = byId('legend');
+  legend.replaceChildren();
+  byId('total').textContent = games.length;
+  for (const state of states) {
+    const count = games.filter(game => stateOf(game) === state.id).length;
+    if (count) {
+      const end = offset + count;
+      stops.push(state.color + ' ' + offset / games.length * 100 + '% ' + end / games.length * 100 + '%');
+      offset = end;
+    }
+    const button = document.createElement('button');
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.backgroundColor = state.color;
+    const countText = document.createElement('strong');
+    countText.textContent = count;
+    button.append(dot, state.stat || state.label, countText);
+    button.addEventListener('click', () => {
+      search.value = '';
+      platform.value = '';
+      statusFilter.value = state.id;
+      location.hash = 'spiele';
+      showView();
+      statusFilter.focus();
+    });
+    legend.append(button);
+  }
+  byId('ring').style.background = stops.length ? 'conic-gradient(' + stops.join(',') + ')' : '#62677c';
+}
+
+function showView() {
+  const statistics = location.hash === '#statistik';
+  byId('collection').hidden = statistics;
+  byId('statistics').hidden = !statistics;
+  byId(statistics ? 'stats-tab' : 'collection-tab').setAttribute('aria-current','page');
+  byId(statistics ? 'collection-tab' : 'stats-tab').removeAttribute('aria-current');
+  if (statistics) renderStats();
+  else renderGames();
+}
+search.addEventListener('input',renderGames);
+platform.addEventListener('change',renderGames);
+statusFilter.addEventListener('change',renderGames);
+byId('collection-tab').addEventListener('click',() => { location.hash = 'spiele'; });
+byId('stats-tab').addEventListener('click',() => { location.hash = 'statistik'; });
+window.addEventListener('hashchange',showView);
+showView();
+</script>
+</body>
+</html>
