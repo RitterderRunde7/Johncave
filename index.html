@@ -17,6 +17,15 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
 .status-buttons button[aria-pressed="true"]{font-weight:750;background:var(--status-color);border-color:var(--status-color);color:#17131a}
 .summary{display:grid;grid-template-columns:minmax(210px,1fr) 1.15fr;gap:28px;align-items:center;padding:clamp(16px,4vw,36px);background:var(--panel);border:1px solid var(--border);border-radius:18px}.ring{width:min(100%,260px);aspect-ratio:1;margin:auto;display:grid;place-items:center;border-radius:50%}.ring div{width:72%;aspect-ratio:1;background:var(--panel);border-radius:50%;display:grid;place-content:center;text-align:center;color:var(--muted)}.ring strong{display:block;color:var(--text);font-size:clamp(2rem,7vw,3.8rem);line-height:1}.legend{display:grid;gap:8px}.legend button{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:9px;text-align:left}.dot{width:10px;height:10px;border-radius:50%}.note{font-size:.85rem;margin-top:18px}[hidden]{display:none!important}
 @media(max-width:620px){main{padding-top:14px}header{flex-wrap:wrap}.intro{padding-top:30px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.summary{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+.chart-heading{margin:28px 0 8px;font-size:1.55rem}
+.platform-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.platform-chart{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:14px}
+.platform-chart .summary{border:0;padding:10px 0;grid-template-columns:minmax(90px,1fr) minmax(155px,1.3fr);gap:10px}
+.platform-chart .ring strong{font-size:clamp(1.35rem,5vw,2.4rem)}
+.platform-chart .legend button{font-size:.8rem;padding:6px;gap:4px}
+.ff-list{margin-top:12px;padding:10px 14px;border:1px solid var(--border);border-radius:8px}
+.ff-list summary{cursor:pointer}
+.ff-list li{margin:4px 0}
 </style>
 </head>
 <body><main>
@@ -40,6 +49,11 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
 <div class="intro"><h1 id="stats-title">Statistik</h1><p>Deine Sammlung nach Spielstatus. Tippe auf einen Status, um die Spiele zu sehen.</p></div>
 <div class="summary"><div class="ring" id="ring" aria-hidden="true"><div><strong id="total"></strong>Einträge</div></div><div class="legend" id="legend"></div></div>
 <p class="note">Die Pile of Shame zählt alle Spiele mit dem Status „Nicht angefangen“.</p>
+<h2 class="chart-heading">Final Fantasy</h2>
+<p class="note">Jeder Teil zählt einmal. Ein Abschluss auf einer Plattform zählt für den gesamten Teil. Zusammenstellungen werden hier in ihre einzelnen Spiele aufgeteilt. Remakes wie Final Fantasy VII Remake zählen als eigene Spiele.</p>
+<div id="ff-chart"></div>
+<h2 class="chart-heading">Nach Plattform</h2>
+<div id="platform-charts" class="platform-charts"></div>
 </section>
 <p class="note" id="storage-note">Spielstände werden in diesem Browser gespeichert.</p>
 </main>
@@ -506,310 +520,984 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
   ]
 }
 </script>
-<script id="finished" type="application/json">
+<script id="snapshot" type="application/json">
 [
   [
     "PlayStation 1",
-    "Metal Gear Solid"
+    "Final Fantasy IX",
+    "finished"
+  ],
+  [
+    "PlayStation 1",
+    "Final Fantasy VII",
+    "finished"
+  ],
+  [
+    "PlayStation 1",
+    "Final Fantasy VIII",
+    "finished"
+  ],
+  [
+    "PlayStation 1",
+    "Metal Gear Solid",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Dirge of Cerberus: Final Fantasy VII",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Dragon Ball Z: Budokai 3",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Final Fantasy X",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Final Fantasy X-2",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Final Fantasy XII",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Kingdom Hearts",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Kingdom Hearts II",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Metal Gear Solid 2: Substance",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Metal Gear Solid 3: Subsistence",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Need for Speed: Underground",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Resident Evil 4",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Castlevania: Lords of Shadow Collection"
+    "Aliens vs. Predator",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Dead Space 2 — Limited Edition"
+    "Aliens: Colonial Marines",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Dead Space 3 — Limited Edition"
+    "Assassin’s Creed",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Dragon Age II"
+    "Assassin’s Creed II",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Final Fantasy XIII"
+    "Assassin’s Creed III",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Mass Effect Trilogy"
+    "Assassin’s Creed: Brotherhood",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Mirror’s Edge"
+    "Assassin’s Creed: Revelations",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Naruto Shippuden: Ultimate Ninja Storm Revolution"
+    "Asura’s Wrath",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Ni no Kuni: Der Fluch der Weißen Königin"
+    "Battlefield 3 — Limited Edition",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Resident Evil 5 — Gold Edition"
+    "Battlefield: Bad Company",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "Resident Evil 6"
+    "Battlefield: Bad Company 2",
+    "finished"
   ],
   [
     "PlayStation 3",
-    "South Park: The Stick of Truth"
+    "Bayonetta",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Beyond: Two Souls",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "BioShock",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "BioShock 2",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "BioShock Infinite",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Blur",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Bulletstorm — Limited Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Castlevania: Lords of Shadow 2",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Castlevania: Lords of Shadow Collection",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Colin McRae: DiRT 2",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Crysis 2 — Limited Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Crysis 3 — Hunter Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dante’s Inferno",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dark Souls II",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dark Souls — Prepare to Die Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Darksiders",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Darksiders II",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dead Space",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dead Space 2 — Limited Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dead Space 3 — Limited Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Demon’s Souls",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Devil May Cry 4",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "DiRT 3 — Complete Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dishonored — Spiel des Jahres Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "DmC: Devil May Cry",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dragon Age II",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dragon Age: Origins — Ultimate Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dragon Ball Z: Budokai HD Collection",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dragon Ball Z: Burst Limit",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Dragon’s Dogma: Dark Arisen",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Fallout 3 — Game of the Year Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Far Cry 3",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Final Fantasy X/X-2 HD Remaster",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Final Fantasy XIII",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Final Fantasy XIII-2",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "God of War Collection",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "God of War Collection Volume II",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "God of War III",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "God of War: Ascension",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Gran Turismo 5 — Academy Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Gran Turismo 6",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Grand Theft Auto IV: Episodes from Liberty City",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Grand Theft Auto V",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Heavenly Sword",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Heavy Rain — Move Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Hitman: Absolution",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "inFamous",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "inFamous 2",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Killzone 2",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Killzone 3",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Kingdom Hearts HD 1.5 ReMIX",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Kingdom Hearts HD 2.5 ReMIX",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "L.A. Noire",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Lightning Returns: Final Fantasy XIII",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "LittleBigPlanet",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Mass Effect Trilogy",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Max Payne 3",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Metal Gear Rising: Revengeance",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Metal Gear Solid 4: Guns of the Patriots",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Metal Gear Solid HD Collection",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Mirror’s Edge",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Naruto Shippuden: Ultimate Ninja Storm 2",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Naruto Shippuden: Ultimate Ninja Storm 3",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Naruto Shippuden: Ultimate Ninja Storm Generations",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Naruto Shippuden: Ultimate Ninja Storm Revolution",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Naruto: Ultimate Ninja Storm",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Need for Speed: Hot Pursuit",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Need for Speed: Most Wanted — Limited Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Need for Speed: Shift",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Need for Speed: The Run — Limited Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "NieR",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Portal 2",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Pure",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Rayman Origins",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Resident Evil 5 — Gold Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Resident Evil 6",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Resistance 2",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Resistance 3",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Resistance: Fall of Man",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Shift 2: Unleashed — Limited Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "South Park: The Stick of Truth",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Uncharted 2: Among Thieves",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Uncharted 3: Drake’s Deception",
+    "finished"
+  ],
+  [
+    "PlayStation 3",
+    "Uncharted: Drakes Schicksal",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Darksiders III"
+    "Darksiders III",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Dragon Age: Inquisition"
+    "Dragon Age: Inquisition",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Final Fantasy VII Remake"
+    "Final Fantasy VII Remake",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Final Fantasy XII: The Zodiac Age"
+    "Final Fantasy XII: The Zodiac Age",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Final Fantasy XV"
+    "Final Fantasy XV",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "God of War"
+    "God of War",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Gran Turismo Sport"
+    "Gran Turismo Sport",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Gravity Rush Remastered"
+    "Gravity Rush Remastered",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Kingdom Hearts HD 2.8 Final Chapter Prologue"
+    "Kingdom Hearts HD 2.8 Final Chapter Prologue",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Kingdom Hearts III"
+    "Kingdom Hearts III",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Marvel’s Spider-Man"
+    "Marvel’s Spider-Man",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Metal Gear Solid V: The Definitive Experience"
+    "Metal Gear Solid V: The Definitive Experience",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Mittelerde: Mordors Schatten — Game of the Year Edition"
+    "Mittelerde: Mordors Schatten — Game of the Year Edition",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Mittelerde: Schatten des Krieges — Definitive Edition"
+    "Mittelerde: Schatten des Krieges — Definitive Edition",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Naruto Shippuden: Ultimate Ninja Storm 4 Road to Boruto"
+    "Naruto Shippuden: Ultimate Ninja Storm 4 Road to Boruto",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "NieR:Automata — Game of the YoRHa Edition"
+    "NieR:Automata — Game of the YoRHa Edition",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Octopath Traveler II"
+    "Octopath Traveler II",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Resident Evil 4"
+    "Resident Evil 4",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Sekiro: Shadows Die Twice"
+    "Sekiro: Shadows Die Twice",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "The Evil Within 2"
+    "The Evil Within 2",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "The Witcher 3: Wild Hunt — Game of the Year Edition"
+    "The Witcher 3: Wild Hunt — Game of the Year Edition",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Uncharted: The Lost Legacy"
+    "Uncharted: The Lost Legacy",
+    "finished"
   ],
   [
     "PlayStation 4",
-    "Wizard of Legend"
+    "Wizard of Legend",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Clair Obscur: Expedition 33"
+    "Clair Obscur: Expedition 33",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Death Stranding 2: On the Beach"
+    "Death Stranding 2: On the Beach",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Demon’s Souls"
+    "Demon’s Souls",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Devil May Cry 5 — Special Edition"
+    "Devil May Cry 5 — Special Edition",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Elden Ring"
+    "Elden Ring",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Final Fantasy VII Remake Intergrade"
+    "Final Fantasy VII Remake Intergrade",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Final Fantasy XVI"
+    "Final Fantasy XVI",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "God of War Ragnarök"
+    "God of War Ragnarök",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Halo: Campaign Evolved"
+    "Halo: Campaign Evolved",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Pragmata"
+    "Pragmata",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Resident Evil 2"
+    "Resident Evil 2",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Resident Evil 3"
+    "Resident Evil 3",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Resident Evil Village — Gold Edition"
+    "Resident Evil Village — Gold Edition",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "Returnal"
+    "Returnal",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "The Last of Us Part I"
+    "The Last of Us Part I",
+    "finished"
   ],
   [
     "PlayStation 5",
-    "The Nioh Collection"
-  ],
-  [
-    "Xbox 360",
-    "Halo Wars"
-  ],
-  [
-    "Nintendo Switch",
-    "Bayonetta"
-  ],
-  [
-    "Nintendo Switch",
-    "Bayonetta 3"
-  ],
-  [
-    "Nintendo Switch",
-    "Donkey Kong Country: Tropical Freeze"
-  ],
-  [
-    "Nintendo Switch",
-    "Mario + Rabbids Kingdom Battle"
-  ],
-  [
-    "Nintendo Switch",
-    "Mario + Rabbids Sparks of Hope"
-  ],
-  [
-    "Nintendo Switch",
-    "Pokémon Karmesin"
-  ],
-  [
-    "Nintendo Switch",
-    "Pokémon Legenden: Arceus"
-  ],
-  [
-    "Nintendo Switch",
-    "Pokémon Leuchtende Perle"
-  ],
-  [
-    "Nintendo Switch",
-    "Super Mario Odyssey"
-  ],
-  [
-    "Nintendo Switch",
-    "The Legend of Zelda: Link’s Awakening"
-  ],
-  [
-    "Nintendo Switch 2",
-    "The Legend of Zelda: Tears of the Kingdom"
+    "The Nioh Collection",
+    "finished"
   ],
   [
     "PlayStation Vita",
-    "Dragon’s Crown"
+    "Dragon’s Crown",
+    "finished"
   ],
   [
     "Xbox 360",
-    "Gears of War: Judgment"
+    "Gears of War: Judgment",
+    "finished"
+  ],
+  [
+    "Xbox 360",
+    "Halo Wars",
+    "finished"
   ],
   [
     "Xbox One",
-    "Forza Horizon 2"
+    "Forza Horizon 2",
+    "finished"
   ],
   [
     "Xbox One",
-    "Forza Horizon 4"
+    "Forza Horizon 4",
+    "finished"
   ],
   [
     "Xbox One",
-    "Gears of War 4 — Ultimate Edition"
+    "Gears of War 4 — Ultimate Edition",
+    "finished"
   ],
   [
     "Xbox One / Series X",
-    "Halo Infinite"
+    "Halo Infinite",
+    "finished"
   ],
   [
     "Nintendo Switch",
-    "Bravely Default II"
+    "Bayonetta",
+    "finished"
   ],
   [
     "Nintendo Switch",
-    "Eastward"
+    "Bayonetta 3",
+    "finished"
   ],
   [
     "Nintendo Switch",
-    "Octopath Traveler"
+    "Bravely Default II",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "Donkey Kong Country: Tropical Freeze",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "Eastward",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "Mario + Rabbids Kingdom Battle",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "Mario + Rabbids Sparks of Hope",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "Octopath Traveler",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "Pokémon Karmesin",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "Pokémon Legenden: Arceus",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "Pokémon Leuchtende Perle",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "Super Mario Odyssey",
+    "finished"
+  ],
+  [
+    "Nintendo Switch",
+    "The Legend of Zelda: Link’s Awakening",
+    "finished"
+  ],
+  [
+    "Nintendo Switch 2",
+    "The Legend of Zelda: Tears of the Kingdom",
+    "finished"
   ]
 ]
+</script>
+<script id="ff-titles" type="application/json">
+{
+  "Final Fantasy IX": [
+    "Final Fantasy IX"
+  ],
+  "Final Fantasy VII": [
+    "Final Fantasy VII"
+  ],
+  "Final Fantasy VIII": [
+    "Final Fantasy VIII"
+  ],
+  "Dirge of Cerberus: Final Fantasy VII": [
+    "Dirge of Cerberus: Final Fantasy VII"
+  ],
+  "Final Fantasy X": [
+    "Final Fantasy X"
+  ],
+  "Final Fantasy X-2": [
+    "Final Fantasy X-2"
+  ],
+  "Final Fantasy XII": [
+    "Final Fantasy XII"
+  ],
+  "Final Fantasy X/X-2 HD Remaster": [
+    "Final Fantasy X",
+    "Final Fantasy X-2"
+  ],
+  "Final Fantasy XIII": [
+    "Final Fantasy XIII"
+  ],
+  "Final Fantasy XIII-2": [
+    "Final Fantasy XIII-2"
+  ],
+  "Lightning Returns: Final Fantasy XIII": [
+    "Lightning Returns: Final Fantasy XIII"
+  ],
+  "Dissidia Final Fantasy NT": [
+    "Dissidia Final Fantasy NT"
+  ],
+  "Final Fantasy I–VI Collection — Anniversary Edition": [
+    "Final Fantasy I",
+    "Final Fantasy II",
+    "Final Fantasy III",
+    "Final Fantasy IV",
+    "Final Fantasy V",
+    "Final Fantasy VI"
+  ],
+  "Final Fantasy Type-0 HD": [
+    "Final Fantasy Type-0"
+  ],
+  "Final Fantasy VII Remake": [
+    "Final Fantasy VII Remake"
+  ],
+  "Final Fantasy VIII Remastered": [
+    "Final Fantasy VIII"
+  ],
+  "Final Fantasy XII: The Zodiac Age": [
+    "Final Fantasy XII"
+  ],
+  "Final Fantasy XV": [
+    "Final Fantasy XV"
+  ],
+  "World of Final Fantasy": [
+    "World of Final Fantasy"
+  ],
+  "Crisis Core: Final Fantasy VII Reunion": [
+    "Crisis Core: Final Fantasy VII"
+  ],
+  "Final Fantasy Resonance": [
+    "Final Fantasy Resonance"
+  ],
+  "Final Fantasy VII Rebirth": [
+    "Final Fantasy VII Rebirth"
+  ],
+  "Final Fantasy VII Remake Intergrade": [
+    "Final Fantasy VII Remake"
+  ],
+  "Final Fantasy XVI": [
+    "Final Fantasy XVI"
+  ],
+  "Stranger of Paradise: Final Fantasy Origin": [
+    "Stranger of Paradise: Final Fantasy Origin"
+  ],
+  "Crisis Core: Final Fantasy VII": [
+    "Crisis Core: Final Fantasy VII"
+  ],
+  "Final Fantasy": [
+    "Final Fantasy I"
+  ],
+  "Final Fantasy II": [
+    "Final Fantasy II"
+  ],
+  "Final Fantasy Tactics: The War of the Lions": [
+    "Final Fantasy Tactics: The War of the Lions"
+  ],
+  "Final Fantasy XV — Special Edition": [
+    "Final Fantasy XV"
+  ],
+  "Final Fantasy I–VI Collection": [
+    "Final Fantasy I",
+    "Final Fantasy II",
+    "Final Fantasy III",
+    "Final Fantasy IV",
+    "Final Fantasy V",
+    "Final Fantasy VI"
+  ],
+  "Final Fantasy VII & Final Fantasy VIII Remastered — Twin Pack": [
+    "Final Fantasy VII",
+    "Final Fantasy VIII"
+  ],
+  "Final Fantasy XV Windows Edition": [
+    "Final Fantasy XV"
+  ]
+}
 </script>
 <script>
 const catalog = JSON.parse(document.getElementById('catalog').textContent);
 const states = [
   {id:'unplayed', label:'Nicht angefangen', stat:'Pile of Shame', color:'#ff818d'},
   {id:'playing', label:'In Arbeit', color:'#ffb45c'},
-  {id:'finished', label:'Durchgespielt', color:'#80dfa0'}
+  {id:'finished', label:'Durchgespielt', color:'#80dfa0'},
+  {id:'abandoned', label:'Abgebrochen', color:'#b9a2ff'}
 ];
-const key = 'johncave-progress-v2';
+const key = 'johncave-progress-v3';
 const byId = id => document.getElementById(id);
 const groups = byId('groups');
 const search = byId('search');
@@ -818,8 +1506,9 @@ const statusFilter = byId('status');
 const games = Object.entries(catalog).flatMap(([system,titles]) =>
   titles.map(title => ({system, title, id: JSON.stringify([system,title])}))
 );
-const finished = JSON.parse(byId('finished').textContent);
-const importedProgress = Object.fromEntries(finished.map(game => [JSON.stringify(game),'finished']));
+const snapshot = JSON.parse(byId('snapshot').textContent);
+const importedProgress = Object.fromEntries(snapshot.map(([system,title,status]) => [JSON.stringify([system,title]),status]));
+const ffTitles = JSON.parse(byId('ff-titles').textContent);
 let progress = {...importedProgress};
 function storageUnavailable() {
   byId('storage-note').textContent = 'Dieser Browser blockiert die Speicherung. Änderungen gelten bis zum Schließen oder Neuladen der Seite.';
@@ -830,9 +1519,7 @@ function readProgress(storageKey) {
 }
 try {
   const saved = readProgress(key);
-  progress = saved
-    ? {...importedProgress, ...saved}
-    : {...readProgress('johncave-progress-v1'), ...importedProgress};
+  if (saved) progress = {...importedProgress, ...saved};
 } catch {
   storageUnavailable();
 }
@@ -1003,37 +1690,119 @@ function renderGames() {
   }
 }
 
-function renderStats() {
+function collectionFilter(system, status) {
+  search.value = '';
+  platform.value = system;
+  statusFilter.value = status;
+  location.hash = 'spiele';
+  showView();
+  statusFilter.focus();
+}
+
+function chartElements(container) {
+  const box = document.createElement('div');
+  box.className = 'summary';
+  const ring = document.createElement('div');
+  ring.className = 'ring';
+  ring.setAttribute('aria-hidden','true');
+  const center = document.createElement('div');
+  const total = document.createElement('strong');
+  center.append(total,'Einträge');
+  ring.append(center);
+  const legend = document.createElement('div');
+  legend.className = 'legend';
+  box.append(ring,legend);
+  container.append(box);
+  return {ring,total,legend};
+}
+
+function drawChart({ring,total,legend}, statuses, onSelect) {
   let offset = 0;
   const stops = [];
-  const legend = byId('legend');
   legend.replaceChildren();
-  byId('total').textContent = games.length;
+  total.textContent = statuses.length;
   for (const state of states) {
-    const count = games.filter(game => stateOf(game) === state.id).length;
+    const count = statuses.filter(status => status === state.id).length;
     if (count) {
       const end = offset + count;
-      stops.push(state.color + ' ' + offset / games.length * 100 + '% ' + end / games.length * 100 + '%');
+      stops.push(state.color + ' ' + offset / statuses.length * 100 + '% ' + end / statuses.length * 100 + '%');
       offset = end;
     }
     const button = document.createElement('button');
+    button.type = 'button';
     const dot = document.createElement('span');
     dot.className = 'dot';
     dot.style.backgroundColor = state.color;
     const countText = document.createElement('strong');
     countText.textContent = count;
     button.append(dot, state.stat || state.label, countText);
-    button.addEventListener('click', () => {
-      search.value = '';
-      platform.value = '';
-      statusFilter.value = state.id;
-      location.hash = 'spiele';
-      showView();
-      statusFilter.focus();
-    });
+    button.addEventListener('click', () => onSelect(state.id));
     legend.append(button);
   }
-  byId('ring').style.background = stops.length ? 'conic-gradient(' + stops.join(',') + ')' : '#62677c';
+  ring.style.background = stops.length ? 'conic-gradient(' + stops.join(',') + ')' : '#62677c';
+}
+
+function finalFantasyProgress() {
+  const statusesByTitle = new Map();
+  for (const game of games) {
+    for (const title of ffTitles[game.title] ?? []) {
+      if (!statusesByTitle.has(title)) statusesByTitle.set(title,new Set());
+      statusesByTitle.get(title).add(stateOf(game));
+    }
+  }
+  const priority = ['finished','playing','abandoned','unplayed'];
+  return [...statusesByTitle].map(([title,statuses]) => ({
+    title, status:priority.find(status => statuses.has(status))
+  }));
+}
+
+function renderStats() {
+  drawChart({ring:byId('ring'),total:byId('total'),legend:byId('legend')}, games.map(stateOf),
+    status => collectionFilter('',status));
+
+  const ffChart = byId('ff-chart');
+  ffChart.replaceChildren();
+  const ffGames = finalFantasyProgress();
+  const chart = chartElements(ffChart);
+  const details = document.createElement('details');
+  details.className = 'ff-list';
+  const label = document.createElement('summary');
+  const list = document.createElement('ul');
+  details.append(label,list);
+  ffChart.append(details);
+  function showFinalFantasyTitles(status = '') {
+    label.textContent = states.find(state => state.id === status)?.label || 'Alle Final-Fantasy-Titel';
+    list.replaceChildren();
+    for (const game of ffGames.filter(game => !status || game.status === status)) {
+      const item = document.createElement('li');
+      item.textContent = game.title;
+      list.append(item);
+    }
+    if (!list.children.length) {
+      const item = document.createElement('li');
+      item.textContent = 'Keine Titel mit diesem Status.';
+      list.append(item);
+    }
+  }
+  showFinalFantasyTitles();
+  drawChart(chart, ffGames.map(game => game.status), status => {
+    showFinalFantasyTitles(status);
+    details.open = true;
+  });
+
+  const platformCharts = byId('platform-charts');
+  platformCharts.replaceChildren();
+  for (const system of Object.keys(catalog)) {
+    const card = document.createElement('section');
+    card.className = 'platform-chart';
+    const heading = document.createElement('h3');
+    heading.textContent = system;
+    card.append(heading);
+    const chart = chartElements(card);
+    drawChart(chart, games.filter(game => game.system === system).map(stateOf),
+      status => collectionFilter(system,status));
+    platformCharts.append(card);
+  }
 }
 
 function showView() {
