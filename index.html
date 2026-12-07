@@ -12,9 +12,11 @@ button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}butt
 nav{display:flex;gap:6px}nav button{background:transparent;border-color:transparent}nav button[aria-current="page"]{color:var(--accent);background:#222834;border-color:#40465a}.intro{padding:42px 0 25px}h1{font-size:clamp(2.5rem,8vw,5.75rem);letter-spacing:-.085em;line-height:.98;margin:0 0 18px}h2{font-size:1.1rem;margin:0}p{margin:.5rem 0;color:var(--muted)}
 .filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:14px}.filters label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}.filters input,.filters select{min-width:0;width:100%;font-size:1rem}
 .results{margin:16px 0}.group{margin:14px 0;background:var(--panel);border:1px solid var(--border);border-radius:13px;overflow:hidden}.group h2{padding:12px 15px;background:#232536;display:flex;justify-content:space-between;gap:8px}.group h2 span{color:var(--violet);font-weight:600}
-.row{display:grid;grid-template-columns:1fr minmax(160px,24%);gap:10px;align-items:center;padding:9px 14px;border-top:1px solid var(--border)}.row select{font-size:.875rem;min-width:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 14px;border-top:1px solid var(--border)}.status-buttons{display:flex;flex-wrap:wrap;gap:6px}
+.status-buttons button{font-size:.8rem;padding:6px 9px;color:var(--status-color);border-color:color-mix(in srgb,var(--status-color) 45%,var(--border))}
+.status-buttons button[aria-pressed="true"]{font-weight:750;background:var(--status-color);border-color:var(--status-color);color:#17131a}
 .summary{display:grid;grid-template-columns:minmax(210px,1fr) 1.15fr;gap:28px;align-items:center;padding:clamp(16px,4vw,36px);background:var(--panel);border:1px solid var(--border);border-radius:18px}.ring{width:min(100%,260px);aspect-ratio:1;margin:auto;display:grid;place-items:center;border-radius:50%}.ring div{width:72%;aspect-ratio:1;background:var(--panel);border-radius:50%;display:grid;place-content:center;text-align:center;color:var(--muted)}.ring strong{display:block;color:var(--text);font-size:clamp(2rem,7vw,3.8rem);line-height:1}.legend{display:grid;gap:8px}.legend button{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:9px;text-align:left}.dot{width:10px;height:10px;border-radius:50%}.note{font-size:.85rem;margin-top:18px}[hidden]{display:none!important}
-@media(max-width:620px){main{padding-top:14px}header{flex-wrap:wrap}.intro{padding-top:30px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.summary{grid-template-columns:1fr}.row{grid-template-columns:1fr}.row select{width:100%}}
+@media(max-width:620px){main{padding-top:14px}header{flex-wrap:wrap}.intro{padding-top:30px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.summary{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main>
@@ -32,7 +34,7 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
 <section id="statistics" aria-labelledby="stats-title" hidden>
 <div class="intro"><h1 id="stats-title">Statistik</h1><p>Deine Sammlung nach Spielstatus. Tippe auf einen Status, um die Spiele zu sehen.</p></div>
 <div class="summary"><div class="ring" id="ring" aria-hidden="true"><div><strong id="total"></strong>Einträge</div></div><div class="legend" id="legend"></div></div>
-<p class="note">Die Pile of Shame zählt die Spiele, die du als „Nicht angefangen“ markierst.</p>
+<p class="note">Die Pile of Shame zählt alle Spiele mit dem Status „Nicht angefangen“.</p>
 </section>
 <p class="note" id="storage-note">Spielstände werden in diesem Browser gespeichert.</p>
 </main>
@@ -396,15 +398,274 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
   ]
 }
 </script>
+<script id="finished" type="application/json">
+[
+  [
+    "PlayStation 1",
+    "Metal Gear Solid"
+  ],
+  [
+    "PlayStation 3",
+    "Castlevania: Lords of Shadow Collection"
+  ],
+  [
+    "PlayStation 3",
+    "Dead Space 2 — Limited Edition"
+  ],
+  [
+    "PlayStation 3",
+    "Dead Space 3 — Limited Edition"
+  ],
+  [
+    "PlayStation 3",
+    "Dragon Age II"
+  ],
+  [
+    "PlayStation 3",
+    "Final Fantasy XIII"
+  ],
+  [
+    "PlayStation 3",
+    "Mass Effect Trilogy"
+  ],
+  [
+    "PlayStation 3",
+    "Mirror’s Edge"
+  ],
+  [
+    "PlayStation 3",
+    "Naruto Shippuden: Ultimate Ninja Storm Revolution"
+  ],
+  [
+    "PlayStation 3",
+    "Ni no Kuni: Der Fluch der Weißen Königin"
+  ],
+  [
+    "PlayStation 3",
+    "Resident Evil 5 — Gold Edition"
+  ],
+  [
+    "PlayStation 3",
+    "Resident Evil 6"
+  ],
+  [
+    "PlayStation 3",
+    "South Park: The Stick of Truth"
+  ],
+  [
+    "PlayStation 4",
+    "Darksiders III"
+  ],
+  [
+    "PlayStation 4",
+    "Dragon Age: Inquisition"
+  ],
+  [
+    "PlayStation 4",
+    "Final Fantasy VII Remake"
+  ],
+  [
+    "PlayStation 4",
+    "Final Fantasy XII: The Zodiac Age"
+  ],
+  [
+    "PlayStation 4",
+    "Final Fantasy XV"
+  ],
+  [
+    "PlayStation 4",
+    "God of War"
+  ],
+  [
+    "PlayStation 4",
+    "Gran Turismo Sport"
+  ],
+  [
+    "PlayStation 4",
+    "Gravity Rush Remastered"
+  ],
+  [
+    "PlayStation 4",
+    "Kingdom Hearts HD 2.8 Final Chapter Prologue"
+  ],
+  [
+    "PlayStation 4",
+    "Kingdom Hearts III"
+  ],
+  [
+    "PlayStation 4",
+    "Marvel’s Spider-Man"
+  ],
+  [
+    "PlayStation 4",
+    "Metal Gear Solid V: The Definitive Experience"
+  ],
+  [
+    "PlayStation 4",
+    "Mittelerde: Mordors Schatten — Game of the Year Edition"
+  ],
+  [
+    "PlayStation 4",
+    "Mittelerde: Schatten des Krieges — Definitive Edition"
+  ],
+  [
+    "PlayStation 4",
+    "Naruto Shippuden: Ultimate Ninja Storm 4 Road to Boruto"
+  ],
+  [
+    "PlayStation 4",
+    "NieR:Automata — Game of the YoRHa Edition"
+  ],
+  [
+    "PlayStation 4",
+    "Octopath Traveler II"
+  ],
+  [
+    "PlayStation 4",
+    "Resident Evil 4"
+  ],
+  [
+    "PlayStation 4",
+    "Sekiro: Shadows Die Twice"
+  ],
+  [
+    "PlayStation 4",
+    "The Evil Within 2"
+  ],
+  [
+    "PlayStation 4",
+    "The Witcher 3: Wild Hunt — Game of the Year Edition"
+  ],
+  [
+    "PlayStation 4",
+    "Uncharted: The Lost Legacy"
+  ],
+  [
+    "PlayStation 4",
+    "Wizard of Legend"
+  ],
+  [
+    "PlayStation 5",
+    "Clair Obscur: Expedition 33"
+  ],
+  [
+    "PlayStation 5",
+    "Death Stranding 2: On the Beach"
+  ],
+  [
+    "PlayStation 5",
+    "Demon’s Souls"
+  ],
+  [
+    "PlayStation 5",
+    "Devil May Cry 5 — Special Edition"
+  ],
+  [
+    "PlayStation 5",
+    "Elden Ring"
+  ],
+  [
+    "PlayStation 5",
+    "Final Fantasy VII Remake Intergrade"
+  ],
+  [
+    "PlayStation 5",
+    "Final Fantasy XVI"
+  ],
+  [
+    "PlayStation 5",
+    "God of War Ragnarök"
+  ],
+  [
+    "PlayStation 5",
+    "Halo: Campaign Evolved"
+  ],
+  [
+    "PlayStation 5",
+    "Pragmata"
+  ],
+  [
+    "PlayStation 5",
+    "Resident Evil 2"
+  ],
+  [
+    "PlayStation 5",
+    "Resident Evil 3"
+  ],
+  [
+    "PlayStation 5",
+    "Resident Evil Village — Gold Edition"
+  ],
+  [
+    "PlayStation 5",
+    "Returnal"
+  ],
+  [
+    "PlayStation 5",
+    "The Last of Us Part I"
+  ],
+  [
+    "PlayStation 5",
+    "The Nioh Collection"
+  ],
+  [
+    "Xbox 360",
+    "Halo Wars"
+  ],
+  [
+    "Nintendo Switch",
+    "Bayonetta"
+  ],
+  [
+    "Nintendo Switch",
+    "Bayonetta 3"
+  ],
+  [
+    "Nintendo Switch",
+    "Donkey Kong Country: Tropical Freeze"
+  ],
+  [
+    "Nintendo Switch",
+    "Mario + Rabbids Kingdom Battle"
+  ],
+  [
+    "Nintendo Switch",
+    "Mario + Rabbids Sparks of Hope"
+  ],
+  [
+    "Nintendo Switch",
+    "Pokémon Karmesin"
+  ],
+  [
+    "Nintendo Switch",
+    "Pokémon Legenden: Arceus"
+  ],
+  [
+    "Nintendo Switch",
+    "Pokémon Leuchtende Perle"
+  ],
+  [
+    "Nintendo Switch",
+    "Super Mario Odyssey"
+  ],
+  [
+    "Nintendo Switch",
+    "The Legend of Zelda: Link’s Awakening"
+  ],
+  [
+    "Nintendo Switch 2",
+    "The Legend of Zelda: Tears of the Kingdom"
+  ]
+]
+</script>
 <script>
 const catalog = JSON.parse(document.getElementById('catalog').textContent);
 const states = [
-  {id:'unplayed', label:'Nicht angefangen', stat:'Pile of Shame', color:'#d9fa83'},
-  {id:'playing', label:'In Arbeit', color:'#b8a6ff'},
-  {id:'finished', label:'Durchgespielt', color:'#6adbc8'},
-  {id:'open', label:'Status offen', color:'#62677c'}
+  {id:'unplayed', label:'Nicht angefangen', stat:'Pile of Shame', color:'#ff818d'},
+  {id:'playing', label:'In Arbeit', color:'#ffb45c'},
+  {id:'finished', label:'Durchgespielt', color:'#80dfa0'}
 ];
-const key = 'johncave-progress-v1';
+const key = 'johncave-progress-v2';
 const byId = id => document.getElementById(id);
 const groups = byId('groups');
 const search = byId('search');
@@ -413,25 +674,30 @@ const statusFilter = byId('status');
 const games = Object.entries(catalog).flatMap(([system,titles]) =>
   titles.map(title => ({system, title, id: JSON.stringify([system,title])}))
 );
-let progress = {};
+const finished = JSON.parse(byId('finished').textContent);
+const importedProgress = Object.fromEntries(finished.map(game => [JSON.stringify(game),'finished']));
+let progress = {...importedProgress};
 function storageUnavailable() {
   byId('storage-note').textContent = 'Dieser Browser blockiert die Speicherung. Änderungen gelten bis zum Schließen oder Neuladen der Seite.';
 }
+function readProgress(storageKey) {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+  return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : null;
+}
 try {
-  const saved = JSON.parse(localStorage.getItem(key) || '{}');
-  if (saved && typeof saved === 'object' && !Array.isArray(saved)) progress = saved;
+  const saved = readProgress(key);
+  progress = saved ?? {...readProgress('johncave-progress-v1'), ...importedProgress};
 } catch {
   storageUnavailable();
 }
-const stateOf = game => states.find(state => state.id === progress[game.id])?.id || 'open';
+const stateOf = game => states.find(state => state.id === progress[game.id])?.id || 'unplayed';
 const searchText = value => value.toLocaleLowerCase('de').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const orderedStates = [...states.slice(-1), ...states.slice(0,-1)];
 
 function options(select, choices) {
   for (const [value,name] of choices) select.add(new Option(name,value));
 }
 options(platform, Object.keys(catalog).map(system => [system,system]));
-options(statusFilter, orderedStates.map(state => [state.id,state.label]));
+options(statusFilter, states.map(state => [state.id,state.label]));
 byId('subtitle').textContent = games.length + ' Einträge auf ' + Object.keys(catalog).length + ' Plattformen';
 
 function renderGames() {
@@ -464,24 +730,35 @@ function renderGames() {
       row.className = 'row';
       const title = document.createElement('span');
       title.textContent = game.title;
-      const select = document.createElement('select');
-      select.setAttribute('aria-label', 'Spielstatus für ' + game.title + ' auf ' + system);
-      options(select, orderedStates.map(state => [state.id,state.label]));
-      select.value = stateOf(game);
-      select.addEventListener('change', () => {
-        if (select.value === 'open') delete progress[game.id];
-        else progress[game.id] = select.value;
-        try {
-          localStorage.setItem(key,JSON.stringify(progress));
-        } catch {
-          storageUnavailable();
-        }
-        if (statusFilter.value) {
-          renderGames();
-          statusFilter.focus();
-        }
-      });
-      row.append(title,select);
+      const buttons = document.createElement('div');
+      buttons.className = 'status-buttons';
+      buttons.setAttribute('role','group');
+      buttons.setAttribute('aria-label','Spielstatus für ' + game.title + ' auf ' + system);
+      for (const state of states) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.style.setProperty('--status-color', state.color);
+        button.textContent = state.label;
+        button.setAttribute('aria-pressed',String(state.id === stateOf(game)));
+        button.addEventListener('click', () => {
+          progress[game.id] = state.id;
+          try {
+            localStorage.setItem(key,JSON.stringify(progress));
+          } catch {
+            storageUnavailable();
+          }
+          if (statusFilter.value && statusFilter.value !== state.id) {
+            renderGames();
+            statusFilter.focus();
+          } else {
+            for (const choice of buttons.children) {
+              choice.setAttribute('aria-pressed',String(choice === button));
+            }
+          }
+        });
+        buttons.append(button);
+      }
+      row.append(title,buttons);
       section.append(row);
     }
     groups.append(section);
