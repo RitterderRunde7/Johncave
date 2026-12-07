@@ -11,7 +11,7 @@ main{width:min(1080px,calc(100% - 32px));margin:auto;padding:30px 0 64px}header{
 button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button,select,input{border-radius:8px;border:1px solid var(--border);background:#14151e;padding:9px 12px}button:hover{border-color:var(--violet)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 nav{display:flex;gap:6px}nav button{background:transparent;border-color:transparent}nav button[aria-current="page"]{color:var(--accent);background:#222834;border-color:#40465a}.intro{padding:42px 0 25px}h1{font-size:clamp(2.5rem,8vw,5.75rem);letter-spacing:-.085em;line-height:.98;margin:0 0 18px}h2{font-size:1.1rem;margin:0}p{margin:.5rem 0;color:var(--muted)}
 .filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:14px}.filters label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}.filters input,.filters select{min-width:0;width:100%;font-size:1rem}
-.results{margin:16px 0}.group{margin:14px 0;background:var(--panel);border:1px solid var(--border);border-radius:13px;overflow:hidden}.group h2{padding:12px 15px;background:#232536;display:flex;justify-content:space-between;gap:8px}.group h2 span{color:var(--violet);font-weight:600}
+.csv-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.csv-controls p{margin:0;font-size:.85rem;flex:1 1 220px}.results{margin:16px 0}.group{margin:14px 0;background:var(--panel);border:1px solid var(--border);border-radius:13px;overflow:hidden}.group h2{padding:12px 15px;background:#232536;display:flex;justify-content:space-between;gap:8px}.group h2 span{color:var(--violet);font-weight:600}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 14px;border-top:1px solid var(--border)}.status-buttons{display:flex;flex-wrap:wrap;gap:6px}
 .status-buttons button{font-size:.8rem;padding:6px 9px;color:var(--status-color);border-color:color-mix(in srgb,var(--status-color) 45%,var(--border))}
 .status-buttons button[aria-pressed="true"]{font-weight:750;background:var(--status-color);border-color:var(--status-color);color:#17131a}
@@ -23,6 +23,11 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
 <header><div class="brand">John<span>cave</span></div><nav aria-label="Ansicht"><button id="collection-tab" aria-current="page">Meine Spiele</button><button id="stats-tab">Statistik</button></nav></header>
 <section id="collection" aria-labelledby="collection-title">
 <div class="intro"><h1 id="collection-title">Meine Spiele</h1><p id="subtitle"></p></div>
+<div class="csv-controls">
+<button type="button" id="csv-connect" hidden>CSV verbinden</button>
+<button type="button" id="csv-export">CSV exportieren</button>
+<p id="csv-status" role="status">Die CSV enthält die Spielstände aus diesem Browser.</p>
+</div>
 <div class="filters">
 <label>Titel suchen<input id="search" type="search" placeholder="z. B. Final Fantasy"></label>
 <label>Plattform<select id="platform"><option value="">Alle Plattformen</option></select></label>
@@ -693,6 +698,97 @@ try {
 const stateOf = game => states.find(state => state.id === progress[game.id])?.id || 'unplayed';
 const searchText = value => value.toLocaleLowerCase('de').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
+const csvConnect = byId('csv-connect');
+const csvStatus = byId('csv-status');
+let csvFile = null;
+let pendingCsvWrite = Promise.resolve();
+let csvRevision = 0;
+
+function csvField(value) {
+  return /[;"\r\n]/.test(value) ? '"' + value.replaceAll('"','""') + '"' : value;
+}
+
+function csvRow(game) {
+  return [game.system,game.title].map(csvField).join(';');
+}
+
+function csvText() {
+  const rows = games.map(game =>
+    csvRow(game) + ';' + states.find(state => state.id === stateOf(game)).label
+  );
+  return '\uFEFFPlattform;Titel;Spielstatus\r\n' + rows.join('\r\n') + '\r\n';
+}
+
+function isJohncaveCsv(contents) {
+  const [header,...rows] = contents.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+  const withStatus = header === 'Plattform;Titel;Spielstatus';
+  if (!withStatus && header !== 'Plattform;Titel') return false;
+  const catalogRows = new Set(games.map(csvRow));
+  const statusLabels = new Set(states.map(state => state.label));
+  for (const row of rows) {
+    const separator = row.lastIndexOf(';');
+    if (withStatus && !statusLabels.has(row.slice(separator + 1))) return false;
+    if (!catalogRows.delete(withStatus ? row.slice(0,separator) : row)) return false;
+  }
+  return catalogRows.size === 0;
+}
+
+function saveCsv() {
+  if (!csvFile) return pendingCsvWrite;
+  const file = csvFile;
+  const revision = ++csvRevision;
+  csvStatus.textContent = file.name + ' wird gespeichert …';
+  pendingCsvWrite = pendingCsvWrite.then(async () => {
+    if (revision !== csvRevision) return;
+    let writer;
+    try {
+      writer = await file.createWritable();
+      await writer.write(csvText());
+      await writer.close();
+      if (revision === csvRevision) csvStatus.textContent = file.name + ' gespeichert.';
+    } catch {
+      if (writer) await writer.abort().catch(() => {});
+      if (revision === csvRevision) {
+        csvStatus.textContent = file.name + ' konnte nicht gespeichert werden. Verbinde die Datei erneut oder exportiere die CSV.';
+      }
+    }
+  });
+  return pendingCsvWrite;
+}
+
+if (typeof window.showOpenFilePicker === 'function') {
+  csvConnect.hidden = false;
+  csvStatus.textContent = 'Beim Verbinden werden die Spielstände aus diesem Browser in die ausgewählte CSV geschrieben.';
+}
+csvConnect.addEventListener('click', async () => {
+  csvConnect.disabled = true;
+  try {
+    const [file] = await window.showOpenFilePicker({
+      multiple:false,
+      types:[{description:'CSV-Datei', accept:{'text/csv':['.csv']}}]
+    });
+    if (!isJohncaveCsv(await (await file.getFile()).text())) {
+      csvStatus.textContent = 'Wähle die Johncave-Spieleliste mit dem aktuellen Katalog oder eine frisch exportierte CSV.';
+      return;
+    }
+    csvFile = file;
+    await saveCsv();
+  } catch (error) {
+    if (error.name !== 'AbortError') csvStatus.textContent = 'Die Datei konnte nicht verbunden werden.';
+  } finally {
+    csvConnect.disabled = false;
+  }
+});
+
+byId('csv-export').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([csvText()],{type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'Johncave-Spieleliste.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+
 function options(select, choices) {
   for (const [value,name] of choices) select.add(new Option(name,value));
 }
@@ -747,6 +843,7 @@ function renderGames() {
           } catch {
             storageUnavailable();
           }
+          saveCsv();
           if (statusFilter.value && statusFilter.value !== state.id) {
             renderGames();
             statusFilter.focus();
