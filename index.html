@@ -69,6 +69,18 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .ring{position:relative;isolation:isolate;border:1px solid #aab8ca;box-shadow:0 12px 25px #070a13bf,inset 0 0 0 2px #e6f4ff91,inset 0 0 0 5px #090e2257}
 .ring::before{inset:3%;background:repeating-radial-gradient(circle,transparent 0 4px,#c9d8fa19 4.5px 5px,transparent 5.5px 7px),conic-gradient(from 13deg,#10182d38 0deg,transparent 39deg,#fff8 67deg,#fff1 76deg,transparent 112deg,#06113370 147deg,transparent 170deg,#e1faff75 219deg,transparent 247deg,#12162758 308deg,#10182d38 360deg)}
 .ring::after{inset:44%;background:#0b0e16;border:1px solid #ecf8ffda;box-shadow:inset 2px 3px 5px #000b,0 0 0 2px #10192b90,0 0 0 6px #b5c6e49c,0 0 0 8px #111a2b80,0 0 0 11px #dce8f557}
+
+.ring{--progress:conic-gradient(#343647 0 100%);background:var(--progress);border:1px solid #8e97a4;box-shadow:0 10px 24px #06090caf,inset 0 0 0 2px #101318;container-type:inline-size}
+.ring::before{inset:5%;z-index:0;border:1px solid #50545a;background:repeating-radial-gradient(circle,#fff0 0 4px,#f9f9ff08 5px,#fff0 6px 12px),linear-gradient(135deg,#24272b,#0d0f12 48%,#171a20 74%,#0e1013)}
+.ring::after{z-index:1;inset:43.7%;background:#050608;border:1px solid #7d858c;box-shadow:0 0 0 3cqw #111317,0 0 0 3.45cqw #353941,0 0 0 5.3cqw #14171b,0 0 0 5.65cqw #353941}
+.disc-mark{position:absolute;z-index:2;top:50%;transform:translate(-50%,-50%);width:25%;display:grid;place-items:center;gap:0;color:#e4e0d3;text-align:center;line-height:1;font-size:7cqw;font-weight:800;white-space:nowrap;pointer-events:none}
+.disc-mark svg{width:100%;height:auto;max-height:24cqw;fill:currentColor;display:block}
+.disc-mark small{font-size:4cqw;font-weight:750;line-height:1;color:inherit}
+.disc-mark--console{left:23%}.disc-mark--maker{left:77%}
+.disc-mark--ps1{border:1px solid #c5c2b9;border-radius:1px;padding:1.9cqw .5cqw;gap:1cqw}
+.disc-mark--ps1 svg{max-width:16cqw;max-height:16cqw}
+.disc-mark--nintendo{border:1px solid currentColor;border-radius:10cqw;padding:1.15cqw 0;font-size:4.7cqw}
+.disc-mark--arch{font-size:5.7cqw;letter-spacing:.025em}
 </style>
 </head>
 <body><main>
@@ -2209,10 +2221,10 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <script>
 const catalog = JSON.parse(document.getElementById('catalog').textContent);
 const states = [
-  {id:'unplayed', label:'Nicht angefangen', stat:'Pile of Shame', color:'#ff3c50', disc:'#e52138'},
-  {id:'playing', label:'Wird gespielt', color:'#ff961f', disc:'#f78312'},
-  {id:'finished', label:'Durchgespielt', color:'#23d86d', disc:'#0cb651'},
-  {id:'abandoned', label:'Abgebrochen', color:'#a784ff', disc:'#8752e8'}
+  {id:'unplayed', label:'Nicht angefangen', stat:'Pile of Shame', color:'#ff3045', disc:'#ff2038'},
+  {id:'playing', label:'Wird gespielt', color:'#ff9d00', disc:'#ff9d00'},
+  {id:'finished', label:'Durchgespielt', color:'#24ed62', disc:'#15e64f'},
+  {id:'abandoned', label:'Abgebrochen', color:'#b98aff', disc:'#ab68ff'}
 ];
 const key = 'johncave-progress-v5';
 const byId = id => document.getElementById(id);
@@ -2223,6 +2235,9 @@ const statusFilter = byId('status');
 const games = Object.entries(catalog).flatMap(([system,titles]) =>
   titles.map(title => ({system, title, id: JSON.stringify([system,title])}))
 );
+const isVisibleSystem = system => system !== 'PC';
+const visibleGames = games.filter(game => isVisibleSystem(game.system));
+const visiblePlatforms = Object.keys(catalog).filter(isVisibleSystem);
 const xboxSystem = 'Xbox Series / Xbox One';
 const legacyXbox = ['Xbox One','Xbox One / Series X'];
 const snapshot = JSON.parse(byId('snapshot').textContent);
@@ -2451,9 +2466,17 @@ const planned = new Set(readList(plannedKey,initialPlans));
 let wishlist = readList(wishlistKey,initialWishes);
 const extraPlaying = readList(extraPlayingKey,JSON.parse(byId('manual-snapshot').textContent));
 
+const subtitleTitles = new Map([["Final Fantasy", "Resonance"], ["Final Fantasy VII", "Rebirth"], ["Final Fantasy VII", "Remake Intergrade"], ["Final Fantasy VII", "Remake"], ["BioShock", "Infinite"], ["Darksiders", "Genesis"], ["Elden Ring", "Nightreign"], ["God of War", "Ragnarök"], ["Gran Turismo", "Sport"], ["Halo", "Infinite"], ["Hitman", "World of Assassination"], ["Metal Gear", "Survive"], ["Metro", "Exodus"], ["Monster Hunter", "Wilds"], ["Persona 5", "Royal"], ["Persona 4", "Golden"], ["Resident Evil", "Requiem"], ["Resident Evil", "Village"], ["Resident Evil 7", "biohazard"], ["Pokémon", "Karmesin"], ["Pokémon", "Leuchtende Perle"], ["Fire Emblem", "Engage"], ["Fire Emblem", "Warriors"], ["Metroid", "Dread"], ["Super Mario", "Odyssey"], ["Super Mario Bros.", "Wonder"], ["Super Smash Bros.", "Ultimate"], ["Hollow Knight", "Silksong"], ["Assassin’s Creed", "Mirage"], ["Assassin’s Creed", "Shadows"], ["Assassin’s Creed", "Valhalla"], ["Assassin’s Creed", "Odyssey"], ["Assassin’s Creed", "Origins"], ["Assassin’s Creed", "Syndicate"], ["Assassin’s Creed", "Unity"], ["Call of Duty", "Modern Warfare"], ["Call of Duty", "Black Ops"], ["Call of Duty", "Advanced Warfare"], ["Call of Duty", "Infinite Warfare"], ["Call of Duty", "Vanguard"], ["Call of Duty", "Ghosts"], ["Rayman", "Origins"], ["Star Wars Jedi", "Survivor"], ["Star Wars Jedi", "Fallen Order"]].map(([series,subtitle]) => [series + " " + subtitle,[series,subtitle]]));
+function displayTitle(title) {
+  const normalized = title.replace(/:\s*/g,' - ').replace(/\s+[—–]\s+/g,' - ');
+  const [main,...suffixes] = normalized.split(' - ');
+  const known = subtitleTitles.get(main);
+  const cod = !known && main.match(/^(Call of Duty) (Modern Warfare(?: [IVX2-9]+)?|Black Ops(?: [IVX2-9]+)?)$/i);
+  return [...(known ?? (cod ? cod.slice(1) : [main])),...suffixes].join(' - ');
+}
 function addGameLabel(item,title,system) {
   const name = document.createElement('span');
-  name.textContent = title;
+  name.textContent = displayTitle(title);
   if (system) {
     const platformLabel = document.createElement('small');
     platformLabel.textContent = system;
@@ -2488,9 +2511,9 @@ function renderShortlist(id, items, empty) {
   }
 }
 function renderDashboard() {
-  renderShortlist('currently-playing',games.filter(game => stateOf(game) === 'playing'),
-    extraPlaying.length ? '' : 'Du spielst gerade kein Spiel.');
-  renderShortlist('planned-games',games.filter(game => planned.has(game.id)),'Noch kein Spiel vorgemerkt.');
+  renderShortlist('currently-playing',visibleGames.filter(game => stateOf(game) === 'playing'),
+    extraPlaying.some(([,system]) => isVisibleSystem(system)) ? '' : 'Du spielst gerade kein Spiel.');
+  renderShortlist('planned-games',visibleGames.filter(game => planned.has(game.id)),'Noch kein Spiel vorgemerkt.');
 }
 function manualTitleKey(title,system) {
   return JSON.stringify([searchText(title),system || '']);
@@ -2506,6 +2529,7 @@ function editableList({listId,formId,feedbackId,entries,storageKey,removeLabel,o
   function render() {
     list.replaceChildren();
     for (const [index,[title,system]] of entries.entries()) {
+      if (!isVisibleSystem(system)) continue;
       const item = document.createElement('li');
       addGameLabel(item,title,system);
       const remove = document.createElement('button');
@@ -2557,14 +2581,14 @@ function drawWheel() {
   wheel.style.transform = 'rotate(' + angle + 'rad)';
 }
 function pickPool() {
-  return games.filter(game => stateOf(game) === 'unplayed' && (!roulettePlatform.value || game.system === roulettePlatform.value));
+  return visibleGames.filter(game => stateOf(game) === 'unplayed' && (!roulettePlatform.value || game.system === roulettePlatform.value));
 }
 function updateRouletteResult(game) {
   if (!game) {
     rouletteResult.textContent = 'Für diese Auswahl gibt es keine ungespielten Spiele.';
     return;
   }
-  rouletteResult.textContent = game.title + ' · ' + game.system;
+  rouletteResult.textContent = displayTitle(game.title) + ' · ' + game.system;
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = 'Spiel anzeigen';
@@ -2641,7 +2665,7 @@ roulettePlatform.addEventListener('change', () => {
   rouletteResult.textContent = count ? count + ' ungespielte Spiele zur Auswahl.' : 'Für diese Auswahl gibt es keine ungespielten Spiele.';
 });
 
-const platformChoices = Object.keys(catalog).map(system => [system,system]);
+const platformChoices = visiblePlatforms.map(system => [system,system]);
 options(platform,platformChoices);
 options(roulettePlatform,platformChoices);
 options(byId('wish-platform'),platformChoices);
@@ -2664,12 +2688,12 @@ function refreshManualGames() {
 }
 renderDashboard();
 options(statusFilter, states.map(state => [state.id,state.label]));
-byId('subtitle').textContent = games.length + ' Einträge auf ' + Object.keys(catalog).length + ' Plattformen';
+byId('subtitle').textContent = visibleGames.length + ' Einträge auf ' + visiblePlatforms.length + ' Plattformen';
 
 function renderGames() {
   byId('clear-search').hidden = !search.value;
   const terms = searchText(search.value).split(' ').filter(Boolean);
-  const matches = games.filter(game =>
+  const matches = visibleGames.filter(game =>
     (!platform.value || game.system === platform.value) &&
     (!statusFilter.value || stateOf(game) === statusFilter.value) &&
     terms.every(term => term.length === 1
@@ -2682,7 +2706,7 @@ function renderGames() {
     groups.textContent = 'Keine Spiele für diese Auswahl gefunden.';
     return;
   }
-  for (const system of Object.keys(catalog)) {
+  for (const system of visiblePlatforms) {
     const titles = matches.filter(game => game.system === system);
     if (!titles.length) continue;
     const section = document.createElement('section');
@@ -2696,7 +2720,7 @@ function renderGames() {
       const row = document.createElement('div');
       row.className = 'row';
       const title = document.createElement('span');
-      title.textContent = game.title;
+      title.textContent = displayTitle(game.title);
       const buttons = document.createElement('div');
       buttons.className = 'status-buttons';
       buttons.setAttribute('role','group');
@@ -2759,12 +2783,56 @@ function collectionFilter(system, status) {
   statusFilter.focus();
 }
 
-function chartElements(container) {
+const discLogos = {"playstation2":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M7.46 13.779v.292h4.142v-3.85h3.796V9.93h-4.115v3.85zm16.248-3.558v1.62h-7.195v2.23H24v-.292h-7.168v-1.646H24V9.929h-7.487v.292zm-16.513 0v1.62H0v2.23h.292v-1.938H7.46V9.929H0v.292Z\"/></svg>","playstation":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M8.984 2.596v17.547l3.915 1.261V6.688c0-.69.304-1.151.794-.991.636.18.76.814.76 1.505v5.875c2.441 1.193 4.362-.002 4.362-3.152 0-3.237-1.126-4.675-4.438-5.827-1.307-.448-3.728-1.186-5.39-1.502zm4.656 16.241l6.296-2.275c.715-.258.826-.625.246-.818-.586-.192-1.637-.139-2.357.123l-4.205 1.5V14.98l.24-.085s1.201-.42 2.913-.615c1.696-.18 3.785.03 5.437.661 1.848.601 2.04 1.472 1.576 2.072-.465.6-1.622 1.036-1.622 1.036l-8.544 3.107V18.86zM1.807 18.6c-1.9-.545-2.214-1.668-1.352-2.32.801-.586 2.16-1.052 2.16-1.052l5.615-2.013v2.313L4.205 17c-.705.271-.825.632-.239.826.586.195 1.637.15 2.343-.12L8.247 17v2.074c-.12.03-.256.044-.39.073-1.939.331-3.996.196-6.038-.479z\"/></svg>","microsoft":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0v11.408h11.408V0zm12.594 0v11.408H24V0zM0 12.594V24h11.408V12.594zm12.594 0V24H24V12.594z\"/></svg>","sony":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M8.5505 9.8881c.921 0 1.6574.2303 2.2209.7423.3848.3485.5999.8454.5939 1.3665a1.9081 1.9081 0 0 1-.5939 1.3726c-.5272.4848-1.3483.7423-2.221.7423-.8725 0-1.6785-.2575-2.2148-.7423-.3908-.3485-.609-.8484-.603-1.3726 0-.518.2182-1.015.603-1.3665.5-.4545 1.3847-.7423 2.2149-.7423zm.003 3.6692c.4606 0 .8878-.1606 1.1878-.4575.2999-.2999.4332-.6605.4332-1.1029 0-.4242-.1484-.821-.4333-1.1029-.2938-.2908-.7332-.4545-1.1877-.4545s-.8938.1637-1.1907.4545c-.2848.2818-.4333.6787-.4333 1.103-.006.409.1485.806.4333 1.1029.2969.2939.7332.4575 1.1907.4575zm-4.8418-1.9665c.1605.0424.315.094.4666.1636a1.352 1.352 0 0 1 .3787.2576c.197.206.309.4817.306.7665a.9643.9643 0 0 1-.3787.7788 2.0662 2.0662 0 0 1-.709.3485 3.7231 3.7231 0 0 1-1.1938.1697c-.352 0-.5467-.0406-.8138-.0962l-.077-.016c-.294-.0666-.5817-.1575-.8575-.2787a.0695.0695 0 0 0-.0424-.0121c-.0454 0-.0818.0394-.0818.0848v.203H.1212v-1.4786h.5242a.7559.7559 0 0 0 .1363.418c.2121.2607.4394.3607.6575.4395.3666.1212.7514.1848 1.1362.1969.5526 0 .8756-.134.9455-.163l.009-.0037.0062-.0023c.0616-.0226.3119-.1143.3119-.3916 0-.2743-.2338-.334-.387-.373l-.022-.0058c-.1708-.046-.562-.0872-.9897-.1323l-.1526-.016c-.4848-.0515-.9696-.1273-1.1968-.1758-.4977-.1097-.6942-.2917-.816-.4045l-.0082-.0076A1.0192 1.0192 0 0 1 0 11.1608c0-.497.3394-.797.7575-.9817.4454-.2.9756-.288 1.4392-.288.8211.0031 1.4877.2697 1.727.394.097.0515.1455-.0121.1455-.0606v-.1484h.5272v1.2876h-.4727a.9056.9056 0 0 0-.2939-.4909 1.289 1.289 0 0 0-.297-.1787c-.3968-.1667-.821-.2515-1.2513-.2455-.4423 0-.8665.085-1.0786.2153-.1333.0818-.2.1848-.2.306 0 .1727.1454.2424.2182.2636.1967.0597.6328.103.972.1369.0736.0073.1426.0142.2036.0206.3272.0334 1.012.1243 1.315.2zm18.1673-.9966v-.4787H24v.4696h-.4757c-.1727 0-.2424.0334-.3727.1788l-1.4271 1.63a.098.098 0 0 0-.0182.0698v.7423a1.106 1.106 0 0 0 .0121.103.1496.1496 0 0 0 .1.0909.9368.9368 0 0 0 .1303.009h.4848v.4698h-2.5724v-.4697h.4606a.9343.9343 0 0 0 .1302-.0091.1627.1627 0 0 0 .1031-.091.5626.5626 0 0 0 .009-.1v-.7422c0-.0242 0-.0242-.0333-.0636a606.7592 606.7592 0 0 0-1.4119-1.6028c-.0758-.0788-.2061-.2061-.406-.2061h-.4576v-.4696h2.5876v.4696h-.3121c-.0697 0-.1182.0697-.0576.1455 0 0 .8696 1.0392.8787 1.0513.0091.0122.0152.0122.0273.003.0121-.009.8938-1.0453.8999-1.0543a.0912.0912 0 0 0-.0182-.1273.1095.1095 0 0 0-.0606-.0182zm-6.284-.0031h.4848c.2212 0 .2606.0848.2636.2909l.0273 1.5664-2.5815-2.324H11.944v.4697h.412c.297 0 .3182.1636.3182.309v2.2138c.0004.1285.0009.295-.1818.295h-.506v.4667h2.1634v-.4697h-.5273c-.212 0-.2211-.097-.2242-.303v-1.8816l2.9724 2.6511h.7575l-.0394-2.9966c.003-.218.0182-.2908.2424-.2908h.4726v-.4697H15.595Z\"/></svg>","playstation5":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M10.4499 14.56905a1.38287 1.38287 0 001.38287-1.38287v-2.37841a.83315.83315 0 01.83416-.83315h2.68403a.03732.03732 0 00.03631-.03732V9.4612a.03631.03631 0 00-.0363-.0363H12.1172a1.38287 1.38287 0 00-1.38388 1.38286v2.38043a.83416.83416 0 01-.83315.83415H7.25347a.03631.03631 0 00-.03631.03632v.47608a.03631.03631 0 00.03631.03631zm6.04488-3.21156V9.4612a.03631.03631 0 01.0363-.0363h7.30772a.03732.03732 0 01.03732.0363v.47609a.03833.03833 0 01-.03732.03732h-6.20929a.03631.03631 0 00-.0363.03631v1.2356a.3954.3954 0 00.3964.39741h4.62267a1.46457 1.46457 0 010 2.9251h-6.0812a.03631.03631 0 01-.0363-.0363v-.47407a.03631.03631 0 01.0363-.03632h5.53047a.91586.91586 0 10-.00706-1.8307h-4.72656a.83315.83315 0 01-.83315-.83416m-10.84608.28645a.83466.83466 0 000-1.66932H.03654a.03732.03732 0 01-.03632-.03732V9.4612a.03631.03631 0 01.03632-.0363h6.1528a1.38388 1.38388 0 010 2.76673H1.9328a.83315.83315 0 00-.83315.83416v1.51299a.03631.03631 0 01-.03631.0363H.03654a.03631.03631 0 01-.03632-.04034v-1.51298a1.38287 1.38287 0 011.38388-1.37783Z\"/></svg>","playstationvita":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M3.176 12.216H1.274c-.26 0-.453.198-.453.538v1.235H0v-1.19c0-.668.42-1.119 1.014-1.119h1.924c.471-.018.584-.252.584-.592 0-.26-.13-.616-.584-.58H0v-.49h3.176c.832 0 1.16.481 1.16 1.07 0 .669-.328 1.128-1.16 1.128zm3.488-1.122v1.813c0 .663-.299 1.076-1.126 1.076H3.761v-.49h1.55c.318 0 .507-.258.507-.586v-1.813c0-.578.28-1.077 1.102-1.077h1.765v.49H7.158c-.412-.017-.494.32-.494.587zm4.84 2.904c-.331-.018-.47-.27-.532-.377-.063-.107-1.92-3.609-1.92-3.609h.924l1.538 2.855c.08.16.262.2.36.012l1.53-2.867h.577s-1.798 3.404-1.87 3.52c-.071.117-.276.484-.607.466zm3.005-3.972h.84v3.96h-.84zm3.77.46l.003 3.477h-.826V10.49l-1.57-.002v-.483L19.859 10l-.002.489zm3.235-.481c-.314.005-.51.354-.579.467-.071.116-1.873 3.527-1.873 3.527h.578l.44-.84h2.541l.454.84H24s-1.86-3.508-1.923-3.616c-.062-.107-.201-.36-.533-.378h-.03zm-.18.996c.078-.005.155.047.2.138l.825 1.525h-2.004l.818-1.538c.043-.082.102-.12.162-.125Z\"/></svg>","nintendoswitch":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M14.176 24h3.674c3.376 0 6.15-2.774 6.15-6.15V6.15C24 2.775 21.226 0 17.85 0H14.1c-.074 0-.15.074-.15.15v23.7c-.001.076.075.15.226.15zm4.574-13.199c1.351 0 2.399 1.125 2.399 2.398 0 1.352-1.125 2.4-2.399 2.4-1.35 0-2.4-1.049-2.4-2.4-.075-1.349 1.05-2.398 2.4-2.398zM11.4 0H6.15C2.775 0 0 2.775 0 6.15v11.7C0 21.226 2.775 24 6.15 24h5.25c.074 0 .15-.074.15-.149V.15c.001-.076-.075-.15-.15-.15zM9.676 22.051H6.15c-2.326 0-4.201-1.875-4.201-4.201V6.15c0-2.326 1.875-4.201 4.201-4.201H9.6l.076 20.102zM3.75 7.199c0 1.275.975 2.25 2.25 2.25s2.25-.975 2.25-2.25c0-1.273-.975-2.25-2.25-2.25s-2.25.977-2.25 2.25z\"/></svg>","xbox":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M4.102 21.033C6.211 22.881 8.977 24 12 24c3.026 0 5.789-1.119 7.902-2.967 1.877-1.912-4.316-8.709-7.902-11.417-3.582 2.708-9.779 9.505-7.898 11.417zm11.16-14.406c2.5 2.961 7.484 10.313 6.076 12.912C23.002 17.48 24 14.861 24 12.004c0-3.34-1.365-6.362-3.57-8.536 0 0-.027-.022-.082-.042-.063-.022-.152-.045-.281-.045-.592 0-1.985.434-4.805 3.246zM3.654 3.426c-.057.02-.082.041-.086.042C1.365 5.642 0 8.664 0 12.004c0 2.854.998 5.473 2.661 7.533-1.401-2.605 3.579-9.951 6.08-12.91-2.82-2.813-4.216-3.245-4.806-3.245-.131 0-.223.021-.281.046v-.002zM12 3.551S9.055 1.828 6.755 1.746c-.903-.033-1.454.295-1.521.339C7.379.646 9.659 0 11.984 0H12c2.334 0 4.605.646 6.766 2.085-.068-.046-.615-.372-1.52-.339C14.946 1.828 12 3.545 12 3.545v.006z\"/></svg>","playstation3":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M15.362 9.433h-3.148c-.97 0-1.446.6-1.446 1.38v2.365c0 .483-.228.83-.71.83H7.304a.035.035 0 00-.035.035v.47c0 .02.01.032.03.032h3.11c.97 0 1.45-.597 1.45-1.377v-2.363c0-.484.224-.832.71-.832h2.781c.02 0 .04-.014.04-.033v-.475c0-.02-.02-.035-.04-.035zm-9.266 0H.038c-.022 0-.038.017-.038.035v.477c0 .02.016.036.038.036h5.694c.48 0 .71.347.71.83s-.228.83-.71.83H1.228c-.7 0-1.227.586-1.227 1.365v1.513c0 .02.02.037.04.037h1.03c.02 0 .04-.016.04-.037v-1.513c0-.48.28-.82.68-.82H6.1c.97 0 1.444-.594 1.444-1.374 0-.778-.473-1.38-1.442-1.38zm17.453 2.498a.04.04 0 010-.056c.3-.25.45-.627.45-1.062 0-.778-.474-1.38-1.446-1.38h-6.057c-.02 0-.036.018-.036.038v.475c0 .02.02.04.04.04h5.7c.48 0 .715.35.715.83s-.23.83-.712.83h-5.7c-.02 0-.036.02-.036.04v.48c0 .02.016.033.037.033h5.7c.63.007.71.62.71.93v.06c0 .485-.23.833-.71.833h-5.7c-.02 0-.036.015-.036.034v.477c0 .02.015.037.036.037h6.05c.973 0 1.446-.645 1.446-1.38v-.057c0-.47-.15-.916-.45-1.19z\"/></svg>","playstation4":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.302 13.18v-2.387c0-.486.227-.834.712-.834h2.99c.017 0 .035-.018.035-.036v-.475c0-.004 0-.008-.003-.012h-3.66c-.792.1-1.18.653-1.18 1.357v2.386c0 .482-.233.831-.71.831H7.332c-.018 0-.036.012-.036.036v.475c0 .02.01.035.023.04h3.584c.933-.025 1.393-.62 1.393-1.385zM.024 14.564h1.05a.042.042 0 00.025-.04v-1.52c0-.487.275-.823.676-.823h4.323c.974 0 1.445-.6 1.445-1.384 0-.705-.386-1.257-1.18-1.357H.006c0 .003-.006.005-.006.01v.475c0 .024.013.036.037.036h5.697c.484 0 .712.35.712.833 0 .484-.227.836-.712.836H1.226c-.7 0-1.226.592-1.226 1.373v1.519c0 .02.01.036.028.04zm15.998-.55h5.738c.017 0 .03.012.03.024v.483c0 .024.017.036.035.036h1.035c.018 0 .036-.01.036-.036v-.475c0-.018.02-.036.04-.036h1.028c.024 0 .036-.018.036-.036v-.484c0-.018-.01-.036-.035-.036h-1.03c-.02 0-.037-.017-.037-.035V9.96c0-.283-.104-.463-.28-.523h-.3a1.153 1.153 0 00-.303.132l-6.18 3.815c-.24.15-.323.318-.263.445.048.104.185.182.454.182zm.895-.637l4.79-2.961c.03-.024.09-.018.09.048v2.961c0 .018-.016.036-.034.036h-4.817c-.04 0-.06-.012-.065-.024-.006-.024.005-.042.036-.06z\"/></svg>"};
+
+const consoleBranding = {
+  'PlayStation 1':['playstation','PlayStation','sony'],
+  'PlayStation 2':['playstation2','','sony'], 'PlayStation 3':['playstation3','','sony'],
+  'PlayStation 4':['playstation4','','sony'], 'PlayStation 5':['playstation5','','sony'],
+  'PSP':['','PSP','sony'], 'PlayStation Vita':['playstationvita','','sony'],
+  'Xbox':['xbox','Xbox','microsoft'], 'Xbox 360':['xbox','Xbox 360','microsoft'],
+  'Xbox Series / Xbox One':['xbox','Series / One','microsoft'],
+  'Nintendo Switch':['nintendoswitch','Switch','nintendo'],
+  'Nintendo Switch 2':['nintendoswitch2','Switch 2','nintendo']
+};
+function makeDiscMarks(ring, system) {
+  const console = document.createElement('span');
+  console.className = 'disc-mark disc-mark--console';
+  const brand = document.createElement('span');
+  brand.className = 'disc-mark disc-mark--maker';
+  const entry = consoleBranding[system];
+  if (!entry) {
+    console.classList.add('disc-mark--arch');
+    console.textContent = system === 'Final Fantasy' ? 'FF' : 'JC';
+  } else {
+    const [icon,label,maker] = entry;
+    if (icon) console.innerHTML = discLogos[icon] ?? (icon === 'nintendoswitch2' ? discLogos.nintendoswitch : '');
+    if (system === 'PlayStation 1') console.classList.add('disc-mark--ps1');
+    if (label) {
+      const caption = document.createElement(icon ? 'small' : 'span');
+      caption.textContent = label;
+      console.append(caption);
+    }
+    if (discLogos[maker]) brand.innerHTML = discLogos[maker];
+    else if (maker === 'nintendo') {
+      brand.classList.add('disc-mark--nintendo');
+      brand.textContent = 'Nintendo';
+    } else {
+      brand.classList.add('disc-mark--arch');
+      brand.style.fontSize = '4.3cqw';
+      brand.textContent = 'Microsoft';
+    }
+  }
+  ring.replaceChildren(console,brand);
+}
+
+function chartElements(container, system) {
   const box = document.createElement('div');
   box.className = 'summary';
   const ring = document.createElement('div');
   ring.className = 'ring';
   ring.setAttribute('aria-hidden','true');
+  makeDiscMarks(ring,system);
   const info = document.createElement('div');
   const total = document.createElement('p');
   total.className = 'disc-total';
@@ -2799,13 +2867,13 @@ function drawChart({ring,total,legend}, statuses, onSelect) {
     button.addEventListener('click', () => onSelect(state.id));
     legend.append(button);
   }
-  ring.style.background = stops.length ? 'conic-gradient(' + stops.join(',') + ')' : '#62677c';
+  ring.style.setProperty('--progress',stops.length ? 'conic-gradient(' + stops.join(',') + ')' : 'conic-gradient(#4e5360 0 100%)');
 }
 
 function finalFantasyProgress() {
   const statusesByTitle = new Map();
   const plannedTitles = new Set();
-  for (const game of games) {
+  for (const game of visibleGames) {
     for (const title of ffTitles[game.title] ?? []) {
       if (!statusesByTitle.has(title)) statusesByTitle.set(title,new Set());
       statusesByTitle.get(title).add(stateOf(game));
@@ -2819,13 +2887,14 @@ function finalFantasyProgress() {
 }
 
 function renderStats() {
-  drawChart({ring:byId('ring'),total:byId('total'),legend:byId('legend')}, games.map(stateOf),
+  makeDiscMarks(byId('ring'));
+  drawChart({ring:byId('ring'),total:byId('total'),legend:byId('legend')}, visibleGames.map(stateOf),
     status => collectionFilter('',status));
 
   const ffChart = byId('ff-chart');
   ffChart.replaceChildren();
   const ffGames = finalFantasyProgress();
-  const chart = chartElements(ffChart);
+  const chart = chartElements(ffChart,'Final Fantasy');
   const details = document.createElement('details');
   details.className = 'ff-list';
   details.open = true;
@@ -2844,7 +2913,7 @@ function renderStats() {
       const item = document.createElement('li');
       const badge = document.createElement('small');
       badge.textContent = states.find(state => state.id === game.status).label + (game.planned ? ' · Als Nächstes' : '');
-      item.append(game.title,badge);
+      item.append(displayTitle(game.title),badge);
       list.append(item);
     }
     if (!matches.length) {
@@ -2869,13 +2938,13 @@ function renderStats() {
 
   const platformCharts = byId('platform-charts');
   platformCharts.replaceChildren();
-  for (const system of Object.keys(catalog)) {
+  for (const system of visiblePlatforms) {
     const card = document.createElement('section');
     card.className = 'platform-chart';
     const heading = document.createElement('h3');
     heading.textContent = system;
     card.append(heading);
-    const chart = chartElements(card);
+    const chart = chartElements(card,system);
     drawChart(chart, games.filter(game => game.system === system).map(stateOf),
       status => collectionFilter(system,status));
     platformCharts.append(card);
@@ -2906,3 +2975,4 @@ showView();
 </script>
 </body>
 </html>
+
