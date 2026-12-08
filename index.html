@@ -2203,6 +2203,9 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
   ]
 }
 </script>
+<script id="manual-snapshot" type="application/json">
+[["Grand Theft Auto 6", "PlayStation 5"]]
+</script>
 <script>
 const catalog = JSON.parse(document.getElementById('catalog').textContent);
 const states = [
@@ -2415,7 +2418,7 @@ function options(select, choices) {
 }
 const plannedKey = 'johncave-planned-v2';
 const wishlistKey = 'johncave-wishlist-v1';
-const extraPlayingKey = 'johncave-extra-playing-v1';
+const extraPlayingKey = 'johncave-extra-playing-v2';
 const initialPlans = JSON.parse(byId('planned-snapshot').textContent).map(game => JSON.stringify(game));
 const initialWishes = [
   ['Ghost of Tsushima'], ['Ghost of Yōtei'],
@@ -2446,7 +2449,7 @@ function remember(storageKey, data) {
 }
 const planned = new Set(readList(plannedKey,initialPlans));
 let wishlist = readList(wishlistKey,initialWishes);
-const extraPlaying = readList(extraPlayingKey,[]);
+const extraPlaying = readList(extraPlayingKey,JSON.parse(byId('manual-snapshot').textContent));
 
 function addGameLabel(item,title,system) {
   const name = document.createElement('span');
