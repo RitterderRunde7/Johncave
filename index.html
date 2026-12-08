@@ -2805,10 +2805,7 @@ function makeDiscMarks(ring, system) {
   const brand = document.createElement('span');
   brand.className = 'disc-mark disc-mark--maker';
   const entry = consoleBranding[system];
-  if (!entry) {
-    console.classList.add('disc-mark--arch');
-    console.textContent = system === 'Final Fantasy' ? 'FF' : 'JC';
-  } else {
+  if (entry) {
     const [icon,label,maker] = entry;
     if (icon) console.innerHTML = discLogos[icon] ?? '';
     if (system === 'PlayStation 1') console.classList.add('disc-mark--ps1');
@@ -2827,7 +2824,8 @@ function makeDiscMarks(ring, system) {
       brand.textContent = 'Microsoft';
     }
   }
-  ring.replaceChildren(console,brand);
+  if (entry) ring.replaceChildren(console,brand);
+  else ring.replaceChildren();
   if (!system || system === 'Final Fantasy') {
     const heading = document.createElement('span');
     const ff = system === 'Final Fantasy';
