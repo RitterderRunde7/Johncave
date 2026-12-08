@@ -111,7 +111,9 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <div class="csv-controls">
 <button type="button" id="csv-connect" hidden>CSV verbinden</button>
 <button type="button" id="csv-export">CSV exportieren</button>
-<p id="csv-status" role="status">Die CSV enthält die Spielstände aus diesem Browser.</p>
+<button type="button" id="csv-import">CSV laden</button>
+<input type="file" id="csv-upload" accept=".csv,text/csv" hidden>
+<p id="csv-status" role="status">Die CSV sichert Spielstände, Vormerkungen und manuell hinzugefügte Spiele.</p>
 </div>
 <div class="filters">
 <div class="search-control">
@@ -2261,34 +2263,54 @@ function csvRow(game) {
 
 function csvText() {
   const rows = games.map(game =>
-    csvRow(game) + ';' + states.find(state => state.id === stateOf(game)).label + ';' + (planned.has(game.id) ? 'Ja' : 'Nein')
+    csvRow(game) + ';' + states.find(state => state.id === stateOf(game)).label + ';' + (planned.has(game.id) ? 'Ja' : 'Nein') + ';Sammlung'
   );
-  return '\uFEFFPlattform;Titel;Spielstatus;Geplant\r\n' + rows.join('\r\n') + '\r\n';
+  for (const [title,system] of extraPlaying) {
+    // Escape values that a spreadsheet could interpret as formulas.
+    const safeTitle = /^\s*[=+\-@']/.test(title) ? "'" + title : title;
+    rows.push(csvRow({system,title:safeTitle}) + ';Wird gespielt;Nein;Manuell');
+  }
+  return '\uFEFFPlattform;Titel;Spielstatus;Geplant;Listentyp\r\n' + rows.join('\r\n') + '\r\n';
 }
 
-function isJohncaveCsv(contents) {
+function csvColumns(row) {
+  const columns = [...row.matchAll(/(?:^|;)(?:"((?:[^"]|"")*)"|([^;"]*))(?=;|$)/g)];
+  if (columns.map(match => match[0]).join('') !== row) return [];
+  return columns.map(([,quoted,plain]) => quoted === undefined ? plain : quoted.replaceAll('""','"'));
+}
+
+function readCsv(contents) {
   const [header,...rows] = contents.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
-  const headers = ['Plattform;Titel','Plattform;Titel;Spielstatus','Plattform;Titel;Spielstatus;Geplant'];
+  const headers = ['Plattform;Titel','Plattform;Titel;Spielstatus','Plattform;Titel;Spielstatus;Geplant',
+    'Plattform;Titel;Spielstatus;Geplant;Listentyp'];
   const version = headers.indexOf(header);
-  if (version < 0) return false;
-  const catalogRows = new Set(games.map(csvRow));
-  const statusLabels = new Set([...states.map(state => state.label),'In Arbeit']);
-  for (let row of rows) {
-    if (version === 2) {
-      const separator = row.lastIndexOf(';');
-      if (!['Ja','Nein'].includes(row.slice(separator + 1))) return false;
-      row = row.slice(0,separator);
+  if (version < 0 || !rows.length) return null;
+  const catalogIds = new Set(games.map(game => game.id));
+  const stateIds = new Map(states.map(state => [state.label,state.id]));
+  stateIds.set('In Arbeit','playing');
+  const owned = [];
+  const manual = version === 3 ? [] : null;
+  const manualIds = new Set();
+  for (const row of rows) {
+    const columns = csvColumns(row);
+    if (columns.length !== version + 2) return null;
+    const [platformName,title,status,plan,type] = columns;
+    const system = legacyXbox.includes(platformName) ? xboxSystem : platformName;
+    if (version >= 1 && !stateIds.has(status)) return null;
+    if (version >= 2 && !['Ja','Nein'].includes(plan)) return null;
+    if (type === 'Manuell') {
+      const originalTitle = /^'\s*[=+\-@']/.test(title) ? title.slice(1) : title;
+      const id = manualTitleKey(originalTitle,system);
+      if (!originalTitle.trim() || !Object.hasOwn(catalog,system) || stateIds.get(status) !== 'playing' || plan !== 'Nein' || manualIds.has(id)) return null;
+      manualIds.add(id);
+      manual.push([originalTitle,system]);
+      continue;
     }
-    if (version >= 1) {
-      const separator = row.lastIndexOf(';');
-      if (!statusLabels.has(row.slice(separator + 1))) return false;
-      row = row.slice(0,separator);
-    }
-    const separator = row.indexOf(';');
-    if (legacyXbox.includes(row.slice(0,separator))) row = xboxSystem + row.slice(separator);
-    if (!catalogRows.delete(row)) return false;
+    const id = JSON.stringify([system,title]);
+    if ((version === 3 && type !== 'Sammlung') || !catalogIds.delete(id)) return null;
+    owned.push({id,status:stateIds.get(status),plan});
   }
-  return rows.length > 0;
+  return {owned,manual};
 }
 
 function saveCsv() {
@@ -2316,7 +2338,7 @@ function saveCsv() {
 
 if (typeof window.showOpenFilePicker === 'function') {
   csvConnect.hidden = false;
-  csvStatus.textContent = 'Beim Verbinden werden die Spielstände aus diesem Browser in die ausgewählte CSV geschrieben.';
+  csvStatus.textContent = 'CSV verbinden sichert Änderungen in einer lokalen Datei. CSV laden stellt Spielstände aus einer Datei wieder her.';
 }
 csvConnect.addEventListener('click', async () => {
   csvConnect.disabled = true;
@@ -2325,9 +2347,17 @@ csvConnect.addEventListener('click', async () => {
       multiple:false,
       types:[{description:'CSV-Datei', accept:{'text/csv':['.csv']}}]
     });
-    if (!isJohncaveCsv(await (await file.getFile()).text())) {
+    const data = readCsv(await (await file.getFile()).text());
+    if (!data) {
       csvStatus.textContent = 'Wähle die Johncave-Spieleliste oder eine frisch exportierte CSV.';
       return;
+    }
+    if (data.manual) {
+      const known = new Set(extraPlaying.map(([title,system]) => manualTitleKey(title,system)));
+      for (const [title,system] of data.manual) {
+        if (!known.has(manualTitleKey(title,system))) extraPlaying.push([title,system]);
+      }
+      refreshManualGames();
     }
     csvFile = file;
     await saveCsv();
@@ -2336,6 +2366,39 @@ csvConnect.addEventListener('click', async () => {
   } finally {
     csvConnect.disabled = false;
   }
+});
+
+const csvUpload = byId('csv-upload');
+byId('csv-import').addEventListener('click', () => csvUpload.click());
+csvUpload.addEventListener('change', async () => {
+  const [file] = csvUpload.files;
+  csvUpload.value = '';
+  if (!file) return;
+  let data;
+  try {
+    data = readCsv(await file.text());
+  } catch {
+    csvStatus.textContent = 'Die CSV konnte nicht gelesen werden.';
+    return;
+  }
+  if (!data) {
+    csvStatus.textContent = 'Die Datei enthält keine gültige Johncave-Spieleliste.';
+    return;
+  }
+  for (const {id,status,plan} of data.owned) {
+    if (status) progress[id] = status;
+    if (plan === 'Ja') planned.add(id);
+    if (plan === 'Nein') planned.delete(id);
+  }
+  remember(key,progress);
+  remember(plannedKey,[...planned]);
+  if (data.manual) {
+    extraPlaying.splice(0,extraPlaying.length,...data.manual);
+    refreshManualGames();
+  } else renderDashboard();
+  showView();
+  if (csvFile) await saveCsv();
+  else csvStatus.textContent = file.name + ' geladen.';
 });
 
 byId('csv-export').addEventListener('click', () => {
@@ -2426,6 +2489,9 @@ function renderDashboard() {
     extraPlaying.length ? '' : 'Du spielst gerade kein Spiel.');
   renderShortlist('planned-games',games.filter(game => planned.has(game.id)),'Noch kein Spiel vorgemerkt.');
 }
+function manualTitleKey(title,system) {
+  return JSON.stringify([searchText(title),system || '']);
+}
 function editableList({listId,formId,feedbackId,entries,storageKey,removeLabel,onChange}) {
   const list = byId(listId);
   const form = byId(formId);
@@ -2460,7 +2526,7 @@ function editableList({listId,formId,feedbackId,entries,storageKey,removeLabel,o
     const title = form.elements.title.value.trim();
     const system = form.elements.platform.value;
     if (!title || (form.elements.platform.required && !system)) return;
-    if (entries.some(([name,device]) => searchText(name) === searchText(title) && (device || '') === system)) {
+    if (entries.some(([name,device]) => manualTitleKey(name,device) === manualTitleKey(title,system))) {
       showFeedback('Dieses Spiel steht bereits auf der Liste.');
       return;
     }
@@ -2472,6 +2538,7 @@ function editableList({listId,formId,feedbackId,entries,storageKey,removeLabel,o
     onChange?.();
   });
   render();
+  return render;
 }
 
 const wheel = byId('wheel');
@@ -2580,10 +2647,18 @@ editableList({
   listId:'wishes',formId:'wish-form',feedbackId:'wish-feedback',entries:wishlist,
   storageKey:wishlistKey,removeLabel:'von der Wunschliste entfernen'
 });
-editableList({
+const renderManualGames = editableList({
   listId:'extra-playing',formId:'playing-form',feedbackId:'playing-feedback',entries:extraPlaying,
-  storageKey:extraPlayingKey,removeLabel:'aus „Wird gerade gespielt“ entfernen',onChange:renderDashboard
+  storageKey:extraPlayingKey,removeLabel:'aus „Wird gerade gespielt“ entfernen',onChange:() => {
+    renderDashboard();
+    saveCsv();
+  }
 });
+function refreshManualGames() {
+  remember(extraPlayingKey,extraPlaying);
+  renderManualGames();
+  renderDashboard();
+}
 renderDashboard();
 options(statusFilter, states.map(state => [state.id,state.label]));
 byId('subtitle').textContent = games.length + ' Einträge auf ' + Object.keys(catalog).length + ' Plattformen';
