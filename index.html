@@ -151,7 +151,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <h2 class="chart-heading">Nach Plattform</h2>
 <div id="platform-charts" class="platform-charts"></div>
 </section>
-<p class="note" id="storage-note">Spielstände werden in diesem Browser gespeichert.</p>
+<p class="note" id="storage-note" hidden></p>
 </main>
 <script id="catalog" type="application/json">
 {
@@ -2248,6 +2248,7 @@ const importedProgress = Object.fromEntries(snapshot.map(([system,title,status])
 const ffTitles = JSON.parse(byId('ff-titles').textContent);
 let progress = {...importedProgress};
 function storageUnavailable() {
+  byId('storage-note').hidden = false;
   byId('storage-note').textContent = 'Dieser Browser blockiert die lokale Speicherung. Ohne verbundene CSV gelten Änderungen bis zum Neuladen.';
 }
 function readProgress(storageKey) {
