@@ -16,7 +16,7 @@ nav{display:flex;gap:6px}nav button{background:transparent;border-color:transpar
 .status-buttons button{font-size:.8rem;padding:6px 9px;color:var(--status-color);border-color:color-mix(in srgb,var(--status-color) 45%,var(--border))}
 .status-buttons button[aria-pressed="true"]{font-weight:750;background:var(--status-color);border-color:var(--status-color);color:#17131a}
 .summary{display:grid;grid-template-columns:minmax(210px,1fr) 1.15fr;gap:28px;align-items:center;padding:clamp(16px,4vw,36px);background:var(--panel);border:1px solid var(--border);border-radius:18px}.ring{width:min(100%,260px);aspect-ratio:1;margin:auto;display:grid;place-items:center;border-radius:50%}.legend{display:grid;gap:8px}.legend button{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:9px;text-align:left}.dot{width:10px;height:10px;border-radius:50%}.note{font-size:.85rem;margin-top:18px}[hidden]{display:none!important}
-@media(max-width:620px){main{padding-top:14px}header{flex-wrap:wrap}.intro{padding-top:30px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.summary{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+@media(max-width:620px){main{padding-top:14px}header{flex-wrap:wrap}.intro{padding-top:30px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters .search-control{grid-column:1/-1}.summary{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
 .chart-heading{margin:28px 0 8px;font-size:1.55rem}
 .platform-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
 .platform-chart{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:14px}
@@ -45,10 +45,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .wish-form label,.roulette-controls label{display:grid;gap:4px;font-size:.85rem;color:var(--muted);max-width:100%}
 .wish-form input,.wish-form select,.roulette-controls select{max-width:100%}
 .status-buttons button.plan-button{--status-color:#84d9f9;margin-inline-start:5px}
-.ring{position:relative;isolation:isolate;border:1px solid #bec9dd;box-shadow:0 12px 24px #080c18a8,inset 0 0 0 3px #f4f7ff6b}
 .ring::before,.ring::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
-.ring::before{inset:2%;background:repeating-radial-gradient(circle,#fff0 0 3px,#f6f7ff24 4px 5px,#1416280e 6px 7px),conic-gradient(from 25deg,#f7f9ff00,#f7f9ff66,#c5dfff00,#1d234045,#ffffff45,#f7f9ff00)}
-.ring::after{inset:43%;background:var(--bg);border:1px solid #dfe8ffbd;box-shadow:0 0 0 3px #1d273ea8,0 0 0 10px #e6ecff6c}
 .disc-total{font-weight:750;margin:0 0 8px;color:var(--text)}
 .ff-list{background:#121923}
 .ff-list li small{margin-left:8px;color:var(--muted)}
@@ -60,6 +57,18 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .wheel{touch-action:none;user-select:none;cursor:grab;width:100%;aspect-ratio:1;border-radius:50%;border:5px double #c2ccdf;background:radial-gradient(circle,#121722 0 10%,#b4d7e5 11% 13%,transparent 14%),repeating-conic-gradient(from -15deg,#427f86 0deg 29deg,#d9e8fc 29deg 30deg,#495882 30deg 59deg,#d9e8fc 59deg 60deg);box-shadow:0 8px 26px #0f141f}
 .wheel:active{cursor:grabbing}
 @media(max-width:420px){.status-buttons button.plan-button{margin-inline-start:0}.roulette{grid-template-columns:1fr}.wheel-frame{width:min(55%,190px);margin:10px auto}.wish-form label{flex:1 1 155px}}
+
+.search-control{display:grid;min-width:0;gap:4px}
+.search-field{position:relative}
+.search-field input{padding-right:44px}
+.search-field input::-webkit-search-cancel-button{appearance:none}
+.search-field button{position:absolute;inset:3px 4px 3px auto;border:0;background:#252d3b;aspect-ratio:1;padding:0;font-size:1.35rem}
+#extra-playing button{flex:none;padding:3px 8px}
+#extra-playing:empty,#currently-playing:empty{margin:0}
+.ff-list button{margin-top:10px}
+.ring{position:relative;isolation:isolate;border:1px solid #aab8ca;box-shadow:0 12px 25px #070a13bf,inset 0 0 0 2px #e6f4ff91,inset 0 0 0 5px #090e2257}
+.ring::before{inset:3%;background:repeating-radial-gradient(circle,transparent 0 4px,#c9d8fa19 4.5px 5px,transparent 5.5px 7px),conic-gradient(from 13deg,#10182d38 0deg,transparent 39deg,#fff8 67deg,#fff1 76deg,transparent 112deg,#06113370 147deg,transparent 170deg,#e1faff75 219deg,transparent 247deg,#12162758 308deg,#10182d38 360deg)}
+.ring::after{inset:44%;background:#0b0e16;border:1px solid #ecf8ffda;box-shadow:inset 2px 3px 5px #000b,0 0 0 2px #10192b90,0 0 0 6px #b5c6e49c,0 0 0 8px #111a2b80,0 0 0 11px #dce8f557}
 </style>
 </head>
 <body><main>
@@ -78,7 +87,16 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <p id="wish-feedback" role="status" hidden></p>
 </section>
 <div class="desk-columns">
-<section class="desk-card" aria-labelledby="playing-title"><h2 id="playing-title">Gerade im Spiel</h2><ul id="currently-playing" class="desk-list"></ul></section>
+<section class="desk-card" aria-labelledby="playing-title"><h2 id="playing-title">Wird gerade gespielt</h2>
+<ul id="currently-playing" class="desk-list"></ul>
+<ul id="extra-playing" class="desk-list" aria-label="Zusätzlich gespielte Titel"></ul>
+<form id="playing-form" class="wish-form">
+<label>Spiel<input name="title" required maxlength="120"></label>
+<label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
+<button>Hinzufügen</button>
+</form>
+<p id="playing-feedback" role="status" hidden></p>
+</section>
 <section class="desk-card" aria-labelledby="planned-title"><h2 id="planned-title">Als Nächstes</h2><ul id="planned-games" class="desk-list"></ul></section>
 </div>
 <section class="desk-card roulette" aria-labelledby="roulette-title">
@@ -96,7 +114,10 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <p id="csv-status" role="status">Die CSV enthält die Spielstände aus diesem Browser.</p>
 </div>
 <div class="filters">
-<label>Titel suchen<input id="search" type="search" placeholder="z. B. Final Fantasy"></label>
+<div class="search-control">
+<label for="search">Titel suchen</label>
+<div class="search-field"><input id="search" type="search" placeholder="z. B. Final Fantasy" autocomplete="off"><button type="button" id="clear-search" aria-label="Suche leeren" hidden>×</button></div>
+</div>
 <label>Plattform<select id="platform"><option value="">Alle Plattformen</option></select></label>
 <label>Spielstatus<select id="status"><option value="">Alle Spielstände</option></select></label>
 </div>
@@ -2113,10 +2134,10 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <script>
 const catalog = JSON.parse(document.getElementById('catalog').textContent);
 const states = [
-  {id:'unplayed', label:'Nicht angefangen', stat:'Pile of Shame', color:'#ff818d'},
-  {id:'playing', label:'In Arbeit', color:'#ffb45c'},
-  {id:'finished', label:'Durchgespielt', color:'#80dfa0'},
-  {id:'abandoned', label:'Abgebrochen', color:'#b9a2ff'}
+  {id:'unplayed', label:'Nicht angefangen', stat:'Pile of Shame', color:'#ff3c50', disc:'#e52138'},
+  {id:'playing', label:'Wird gespielt', color:'#ff961f', disc:'#f78312'},
+  {id:'finished', label:'Durchgespielt', color:'#23d86d', disc:'#0cb651'},
+  {id:'abandoned', label:'Abgebrochen', color:'#a784ff', disc:'#8752e8'}
 ];
 const key = 'johncave-progress-v4';
 const byId = id => document.getElementById(id);
@@ -2181,7 +2202,7 @@ function isJohncaveCsv(contents) {
   const version = headers.indexOf(header);
   if (version < 0) return false;
   const catalogRows = new Set(games.map(csvRow));
-  const statusLabels = new Set(states.map(state => state.label));
+  const statusLabels = new Set([...states.map(state => state.label),'In Arbeit']);
   for (let row of rows) {
     if (version === 2) {
       const separator = row.lastIndexOf(';');
@@ -2261,6 +2282,7 @@ function options(select, choices) {
 }
 const plannedKey = 'johncave-planned-v1';
 const wishlistKey = 'johncave-wishlist-v1';
+const extraPlayingKey = 'johncave-extra-playing-v1';
 const initialPlans = ['Final Fantasy Resonance','Resident Evil Requiem','Resident Evil 4','Saros']
   .map(title => JSON.stringify(['PlayStation 5',title]));
 const initialWishes = [
@@ -2292,6 +2314,7 @@ function remember(storageKey, data) {
 }
 const planned = new Set(readList(plannedKey,initialPlans));
 let wishlist = readList(wishlistKey,initialWishes);
+const extraPlaying = readList(extraPlayingKey,[]);
 
 function addGameLabel(item,title,system) {
   const name = document.createElement('span');
@@ -2312,7 +2335,7 @@ function showGame(game) {
 function renderShortlist(id, items, empty) {
   const list = byId(id);
   list.replaceChildren();
-  if (!items.length) {
+  if (!items.length && empty) {
     const item = document.createElement('li');
     item.textContent = empty;
     list.append(item);
@@ -2330,49 +2353,57 @@ function renderShortlist(id, items, empty) {
   }
 }
 function renderDashboard() {
-  renderShortlist('currently-playing',games.filter(game => stateOf(game) === 'playing'),'Gerade ist kein Spiel in Arbeit.');
+  renderShortlist('currently-playing',games.filter(game => stateOf(game) === 'playing'),
+    extraPlaying.length ? '' : 'Du spielst gerade kein Spiel.');
   renderShortlist('planned-games',games.filter(game => planned.has(game.id)),'Noch kein Spiel vorgemerkt.');
 }
-const wishFeedback = byId('wish-feedback');
-function renderWishes() {
-  const list = byId('wishes');
-  list.replaceChildren();
-  for (const [index,[title,system]] of wishlist.entries()) {
-    const item = document.createElement('li');
-    addGameLabel(item,title,system);
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.textContent = '×';
-    remove.setAttribute('aria-label',title + (system ? ' für ' + system : '') + ' von der Wunschliste entfernen');
-    remove.addEventListener('click', () => {
-      wishlist.splice(index,1);
-      remember(wishlistKey,wishlist);
-      wishFeedback.hidden = false;
-      wishFeedback.textContent = title + ' entfernt.';
-      renderWishes();
-      (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? byId('wish-form').elements.title).focus();
-    });
-    item.append(remove);
-    list.append(item);
+function editableList({listId,formId,feedbackId,entries,storageKey,removeLabel,onChange}) {
+  const list = byId(listId);
+  const form = byId(formId);
+  const feedback = byId(feedbackId);
+  function showFeedback(message) {
+    feedback.hidden = false;
+    feedback.textContent = message;
   }
+  function render() {
+    list.replaceChildren();
+    for (const [index,[title,system]] of entries.entries()) {
+      const item = document.createElement('li');
+      addGameLabel(item,title,system);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label',title + (system ? ' für ' + system : '') + ' ' + removeLabel);
+      remove.addEventListener('click', () => {
+        entries.splice(index,1);
+        remember(storageKey,entries);
+        showFeedback(title + ' entfernt.');
+        render();
+        onChange?.();
+        (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? form.elements.title).focus();
+      });
+      item.append(remove);
+      list.append(item);
+    }
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const title = form.elements.title.value.trim();
+    const system = form.elements.platform.value;
+    if (!title || (form.elements.platform.required && !system)) return;
+    if (entries.some(([name,device]) => searchText(name) === searchText(title) && (device || '') === system)) {
+      showFeedback('Dieses Spiel steht bereits auf der Liste.');
+      return;
+    }
+    entries.push([title,system]);
+    remember(storageKey,entries);
+    showFeedback(title + ' hinzugefügt.');
+    form.reset();
+    render();
+    onChange?.();
+  });
+  render();
 }
-byId('wish-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const title = form.elements.title.value.trim();
-  const system = form.elements.platform.value;
-  if (!title) return;
-  wishFeedback.hidden = false;
-  if (wishlist.some(([name,device]) => searchText(name) === searchText(title) && (device || '') === system)) {
-    wishFeedback.textContent = 'Dieser Wunsch steht bereits auf der Liste.';
-    return;
-  }
-  wishlist.push([title,system]);
-  remember(wishlistKey,wishlist);
-  wishFeedback.textContent = title + ' hinzugefügt.';
-  form.reset();
-  renderWishes();
-});
 
 const wheel = byId('wheel');
 const spin = byId('spin');
@@ -2475,12 +2506,21 @@ const platformChoices = Object.keys(catalog).map(system => [system,system]);
 options(platform,platformChoices);
 options(roulettePlatform,platformChoices);
 options(byId('wish-platform'),platformChoices);
-renderWishes();
+options(byId('playing-platform'),platformChoices);
+editableList({
+  listId:'wishes',formId:'wish-form',feedbackId:'wish-feedback',entries:wishlist,
+  storageKey:wishlistKey,removeLabel:'von der Wunschliste entfernen'
+});
+editableList({
+  listId:'extra-playing',formId:'playing-form',feedbackId:'playing-feedback',entries:extraPlaying,
+  storageKey:extraPlayingKey,removeLabel:'aus „Wird gerade gespielt“ entfernen',onChange:renderDashboard
+});
 renderDashboard();
 options(statusFilter, states.map(state => [state.id,state.label]));
 byId('subtitle').textContent = games.length + ' Einträge auf ' + Object.keys(catalog).length + ' Plattformen';
 
 function renderGames() {
+  byId('clear-search').hidden = !search.value;
   const terms = searchText(search.value).split(' ').filter(Boolean);
   const matches = games.filter(game =>
     (!platform.value || game.system === platform.value) &&
@@ -2545,7 +2585,7 @@ function renderGames() {
       const plan = document.createElement('button');
       plan.type = 'button';
       plan.className = 'plan-button';
-      plan.textContent = 'Geplant';
+      plan.textContent = 'Als Nächstes';
       plan.setAttribute('aria-pressed',String(planned.has(game.id)));
       plan.addEventListener('click', () => {
         if (planned.has(game.id)) planned.delete(game.id);
@@ -2598,7 +2638,7 @@ function drawChart({ring,total,legend}, statuses, onSelect) {
     const count = statuses.filter(status => status === state.id).length;
     if (count) {
       const end = offset + count;
-      stops.push(state.color + ' ' + offset / statuses.length * 100 + '% ' + end / statuses.length * 100 + '%');
+      stops.push(state.disc + ' ' + offset / statuses.length * 100 + '% ' + end / statuses.length * 100 + '%');
       offset = end;
     }
     const button = document.createElement('button');
@@ -2647,13 +2687,16 @@ function renderStats() {
   details.append(label,list);
   ffChart.append(details);
   function showFinalFantasyTitles(status = 'todo') {
-    const matches = ffGames.filter(game => status === 'todo' ? game.status !== 'finished' : game.status === status);
-    label.textContent = (status === 'todo' ? 'Noch offen' : states.find(state => state.id === status).label) + ' (' + matches.length + ')';
+    ffView = status;
+    const matches = ffGames.filter(game => status === 'all' || (status === 'todo' ? game.status !== 'finished' : game.status === status));
+    const sectionLabel = {todo:'Noch offen',all:'Alle Final-Fantasy-Titel'}[status] ?? states.find(state => state.id === status).label;
+    label.textContent = sectionLabel + ' (' + matches.length + ')';
+    openButton.textContent = status === 'todo' ? 'Alle Titel anzeigen' : 'Offene Titel anzeigen';
     list.replaceChildren();
     for (const game of matches) {
       const item = document.createElement('li');
       const badge = document.createElement('small');
-      badge.textContent = states.find(state => state.id === game.status).label + (game.planned ? ' · Geplant' : '');
+      badge.textContent = states.find(state => state.id === game.status).label + (game.planned ? ' · Als Nächstes' : '');
       item.append(game.title,badge);
       list.append(item);
     }
@@ -2663,15 +2706,15 @@ function renderStats() {
       list.append(item);
     }
   }
-  showFinalFantasyTitles();
   const openButton = document.createElement('button');
+  let ffView;
   openButton.type = 'button';
-  openButton.textContent = 'Alle offenen Teile';
   openButton.addEventListener('click', () => {
-    showFinalFantasyTitles();
+    showFinalFantasyTitles(ffView === 'todo' ? 'all' : 'todo');
     details.open = true;
   });
   details.insertBefore(openButton,list);
+  showFinalFantasyTitles();
   drawChart(chart, ffGames.map(game => game.status), status => {
     showFinalFantasyTitles(status);
     details.open = true;
@@ -2702,6 +2745,11 @@ function showView() {
   else renderGames();
 }
 search.addEventListener('input',renderGames);
+byId('clear-search').addEventListener('click', () => {
+  search.value = '';
+  renderGames();
+  search.focus();
+});
 platform.addEventListener('change',renderGames);
 statusFilter.addEventListener('change',renderGames);
 byId('collection-tab').addEventListener('click',() => { location.hash = 'spiele'; });
