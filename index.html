@@ -621,6 +621,21 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
   ],
   [
     "PlayStation 2",
+    "Devil May Cry",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Devil May Cry 2",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Devil May Cry 3 — Special Edition",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
     "Dirge of Cerberus: Final Fantasy VII",
     "finished"
   ],
@@ -656,6 +671,16 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
   ],
   [
     "PlayStation 2",
+    "Max Payne",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Max Payne 2",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
     "Metal Gear Solid 2: Substance",
     "finished"
   ],
@@ -672,6 +697,11 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
   [
     "PlayStation 2",
     "Resident Evil 4",
+    "finished"
+  ],
+  [
+    "PlayStation 2",
+    "Zone of the Enders",
     "finished"
   ],
   [
@@ -1531,6 +1561,21 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
   ],
   [
     "PSP",
+    "Final Fantasy",
+    "finished"
+  ],
+  [
+    "PSP",
+    "Final Fantasy II",
+    "finished"
+  ],
+  [
+    "PSP",
+    "Final Fantasy Tactics: The War of the Lions",
+    "finished"
+  ],
+  [
+    "PSP",
     "Kingdom Hearts: Birth by Sleep",
     "finished"
   ],
@@ -1602,6 +1647,11 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
   [
     "PlayStation Vita",
     "Uncharted: Golden Abyss",
+    "finished"
+  ],
+  [
+    "Xbox",
+    "Beyond Good & Evil",
     "finished"
   ],
   [
@@ -1846,6 +1896,11 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
   ],
   [
     "Xbox Series / Xbox One",
+    "Halo Infinite",
+    "finished"
+  ],
+  [
+    "Xbox Series / Xbox One",
     "Halo: The Master Chief Collection",
     "finished"
   ],
@@ -1867,11 +1922,6 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
   [
     "Xbox Series / Xbox One",
     "Ryse: Son of Rome",
-    "finished"
-  ],
-  [
-    "Xbox Series / Xbox One",
-    "Halo Infinite",
     "finished"
   ],
   [
@@ -2016,6 +2066,26 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
   ]
 ]
 </script>
+<script id="planned-snapshot" type="application/json">
+[
+  [
+    "PlayStation 5",
+    "Final Fantasy Resonance"
+  ],
+  [
+    "PlayStation 5",
+    "Resident Evil 4"
+  ],
+  [
+    "PlayStation 5",
+    "Resident Evil Requiem"
+  ],
+  [
+    "PlayStation 5",
+    "Saros"
+  ]
+]
+</script>
 <script id="ff-titles" type="application/json">
 {
   "Final Fantasy IX": [
@@ -2139,7 +2209,7 @@ const states = [
   {id:'finished', label:'Durchgespielt', color:'#23d86d', disc:'#0cb651'},
   {id:'abandoned', label:'Abgebrochen', color:'#a784ff', disc:'#8752e8'}
 ];
-const key = 'johncave-progress-v4';
+const key = 'johncave-progress-v5';
 const byId = id => document.getElementById(id);
 const groups = byId('groups');
 const search = byId('search');
@@ -2280,11 +2350,10 @@ byId('csv-export').addEventListener('click', () => {
 function options(select, choices) {
   for (const [value,name] of choices) select.add(new Option(name,value));
 }
-const plannedKey = 'johncave-planned-v1';
+const plannedKey = 'johncave-planned-v2';
 const wishlistKey = 'johncave-wishlist-v1';
 const extraPlayingKey = 'johncave-extra-playing-v1';
-const initialPlans = ['Final Fantasy Resonance','Resident Evil Requiem','Resident Evil 4','Saros']
-  .map(title => JSON.stringify(['PlayStation 5',title]));
+const initialPlans = JSON.parse(byId('planned-snapshot').textContent).map(game => JSON.stringify(game));
 const initialWishes = [
   ['Ghost of Tsushima'], ['Ghost of Yōtei'],
   ['Hollow Knight: Silksong','PlayStation 5'], ['Hollow Knight: Silksong','Nintendo Switch 2'],
