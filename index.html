@@ -92,19 +92,6 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .media-icon[data-medium="ps-plus"]{color:#ffdb3b}
 .wish-actions{display:inline-flex;flex:none;align-items:center;gap:6px}
 .wish-grid li>span:first-child{min-width:0;overflow-wrap:anywhere}
-.wish-format-open,.wish-grid button.wish-format-open{display:inline-grid;place-items:center;min-height:28px;padding:2px 6px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--muted);font-size:.68rem;line-height:1.2;white-space:nowrap;cursor:pointer}
-.wish-grid button.wish-format-trigger--icon{display:inline-grid;place-items:center;padding:0 3px;margin-inline-start:.22em;min-height:26px;border:0;background:transparent;box-shadow:none;vertical-align:middle;cursor:pointer}
-.wish-format-trigger--icon .media-icon{margin:0;pointer-events:none}
-.wish-format-dialog{width:min(360px,calc(100% - 32px));padding:0;border:1px solid var(--border);border-radius:16px;background:var(--panel);color:var(--text);box-shadow:0 18px 56px #0009}
-.wish-format-dialog::backdrop{background:#080b13aa}
-.wish-format-card{padding:18px}
-.wish-format-card h3{margin:0 0 5px}
-.wish-format-card p{margin:0 0 12px;color:var(--muted)}
-.wish-format-choices{display:grid;gap:6px}
-.wish-format-choices button{display:flex;align-items:center;gap:9px;justify-content:flex-start;min-height:44px;text-align:left;width:100%}
-.wish-format-choices button .media-icon{margin:0;width:1.25rem;height:1.25rem}
-.wish-format-choices .wish-format-current{border-color:currentColor}
-.wish-format-cancel{margin-top:12px;width:100%;min-height:40px}
 .wish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));column-gap:18px}
 .wish-grid li:last-child{border-bottom:1px solid var(--border)}
 .wish-grid button{flex:none;padding:3px 8px}
@@ -145,8 +132,13 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 #roulette-result:empty{margin:0}
 #wheel-sound svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 #wheel-sound[aria-pressed=true] .speaker-off,#wheel-sound[aria-pressed=false] .speaker-on{display:none}
-.planned-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.planned-actions button{min-height:40px;font-size:.81rem;padding:6px 10px}
+.planned-actions{display:grid;grid-template-columns:max-content max-content 44px;gap:6px;justify-content:end;align-items:center}
+.planned-actions button{min-height:44px;font-size:.81rem;padding:6px 10px;white-space:nowrap}
+#planned-games li:not(.planned-empty){display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:center}
+#planned-games li:not(.planned-empty)>span:first-child{min-width:0;overflow-wrap:anywhere}
+#planned-games .planned-actions{justify-self:end}
+@media(max-width:450px){.planned-actions{gap:4px}.planned-actions button:not(.now-trash){padding-inline:7px}}
+@media(max-width:360px){#planned-games li:not(.planned-empty){grid-template-columns:minmax(0,1fr);gap:5px}}
 .planned-actions .planned-start{color:#d8f8aa;border-color:#58754a;background:#223629}
 .roulette-sparkle-anchor{position:relative;display:inline-block;max-width:100%}
 .roulette-sparkles{position:absolute;inset:-.36rem -.65rem;overflow:visible;pointer-events:none;animation:rouletteSparkleLeave 450ms ease-out 2s forwards}
@@ -717,72 +709,7 @@ function mediaBadge(system,format) {
   paintMedium(icon,system,format);
   return icon;
 }
-function wishFormatControl(entry,onChange) {
-  const [title,system,format]=entry;
-  const icon=mediaBadge(system,format);
-  const trigger=document.createElement('button');
-  trigger.type='button';
-  trigger.className=icon ? 'wish-format-trigger wish-format-trigger--icon' : 'wish-format-trigger wish-format-open';
-  trigger.setAttribute('aria-label','Wunschformat wählen für '+title+' · '+system);
-  trigger.setAttribute('aria-haspopup','dialog');
-  if (icon) {
-    icon.setAttribute('aria-hidden','true');
-    trigger.append(icon);
-  } else trigger.textContent='Format wählen';
-  trigger.addEventListener('click',()=>{
-    const dialog=document.createElement('dialog');
-    dialog.className='wish-format-dialog';
-    dialog.setAttribute('aria-label','Wunschformat wählen');
-    const card=document.createElement('div');
-    card.className='wish-format-card';
-    const heading=document.createElement('h3');
-    heading.textContent='Format wählen';
-    const note=document.createElement('p');
-    note.textContent=displayTitle(title)+' · '+system;
-    const choices=document.createElement('div');
-    choices.className='wish-format-choices';
-    let selected=false;
-    function choose(value) {
-      selected=true;
-      dialog.close();
-      if ((entry[2]||'')===value) { trigger.focus({preventScroll:true}); return; }
-      entry[2]=value;
-      onChange(entry);
-      saveCsv();
-    }
-    function addOption(label,chosen,badge) {
-      const button=document.createElement('button');
-      button.type='button';
-      if (badge) { badge.setAttribute('aria-hidden','true'); button.append(badge); }
-      const text=document.createElement('span');
-      text.textContent=label;
-      button.append(text);
-      if ((entry[2]||'')===chosen && chosen) button.classList.add('wish-format-current');
-      button.addEventListener('click',()=>choose(chosen));
-      choices.append(button);
-    }
-    for (const value of availableAccessChoices(system)) {
-      const chosen=canonicalSelectedAccess(value,system);
-      if (chosen) addOption(value,chosen,mediaBadge(system,chosen));
-    }
-    if (format) addOption('Format offen','',null);
-    const cancel=document.createElement('button');
-    cancel.type='button';
-    cancel.className='wish-format-cancel';
-    cancel.textContent='Schließen';
-    cancel.addEventListener('click',()=>dialog.close());
-    card.append(heading,note,choices,cancel);
-    dialog.append(card);
-    dialog.addEventListener('click',e=>{ if (e.target===dialog) dialog.close(); });
-    dialog.addEventListener('close',()=>{
-      dialog.remove();
-      if (!selected && trigger.isConnected) trigger.focus({preventScroll:true});
-    },{once:true});
-    document.body.append(dialog);
-    dialog.showModal();
-  });
-  return {wrapper:trigger,trigger,inline:Boolean(icon)};
-}
+
 function addGameLabel(item,title,system,format,medium=mediaBadge(system,format)) {
   const name = document.createElement('span');
   name.textContent = displayTitle(title);
@@ -1280,20 +1207,16 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
     feedback.hidden = false;
     feedback.textContent = message;
   }
-  function render(focusEntry=null) {
+  function render() {
     if (!list) return;
     list.replaceChildren();
-    let focusTarget;
     for (const [index,entry] of entries.entries()) {
       const [title,system,format]=entry;
       if (!isVisibleSystem(system)) continue;
       const item = document.createElement('li');
-      const wishControl=system ? wishFormatControl(entry,render) : null;
-      addGameLabel(item,title,system,format,wishControl?.inline ? wishControl.wrapper : null);
+      addGameLabel(item,title,system,format);
       const actions=document.createElement('span');
       actions.className='wish-actions';
-      if (wishControl && !wishControl.inline) actions.append(wishControl.wrapper);
-      if (entry===focusEntry) focusTarget=wishControl?.trigger;
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.textContent = '×';
@@ -1309,7 +1232,6 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
       item.append(actions);
       list.append(item);
     }
-    focusTarget?.focus();
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
