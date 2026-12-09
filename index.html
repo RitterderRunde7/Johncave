@@ -41,6 +41,20 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .now-actions button{min-height:44px;font-size:.81rem;padding:6px 10px}
 .now-actions .collection-remove,.status-buttons .collection-remove{inline-size:44px;min-inline-size:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;line-height:1;font-size:1.2rem;color:#ffc0c6;border-color:#78505a;background:#271c26}
 .collection-remove:hover,.collection-remove:focus-visible{background:#542a38}
+.now-actions .now-trash{width:44px;min-width:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;position:relative;overflow:visible;color:var(--text);border-color:var(--border);background:var(--panel);z-index:1}
+.now-actions .now-trash:hover,.now-actions .now-trash:focus-visible,.now-actions .now-trash.trash-open{color:#e4ccff;background:#39284c;border-color:#9673b9}
+.now-trash svg{width:24px;height:24px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.trash-lid{transform-origin:20px 6px;transition:transform 155ms ease-out}
+.trash-open .trash-lid{transform:translateY(-1px) rotate(37deg)}
+.trash-bite svg{animation:trashBite 170ms ease-out}
+@keyframes trashBite{0%{transform:scale(1.13,.91)} 45%{transform:scale(.94,1.08)} 100%{transform:none}}
+.desk-list .trash-source{pointer-events:none}
+.desk-list .trash-source>span:first-child,.desk-list .trash-source .now-actions>:not(.now-trash){visibility:hidden}
+.trash-ghost{position:fixed;z-index:1000;margin:0;padding:0;pointer-events:none;transform-origin:50% 50%}
+.trash-ghost li{height:100%;margin:0;overflow:hidden}
+.trash-space{width:44px;height:44px;display:inline-block;flex:none}
+.trash-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.trash-lid{transition:none}.trash-bite svg{animation:none}}
 .game-access{display:flex;align-items:center;gap:.45rem;margin-top:.4rem;color:var(--muted);font-size:.77rem}
 .game-access select{max-width:100%;padding:.28rem .4rem;font-size:.77rem;min-height:32px}
 .now-actions .now-finished{border-color:#327a52;color:#80f0a2;background:#163529}
@@ -135,6 +149,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <button>Hinzufügen</button>
 </form>
 <p id="playing-feedback" role="status" hidden></p>
+<p id="trash-announcement" class="trash-announcement" role="status"></p>
 </section>
 <section class="desk-card" aria-labelledby="wish-title">
 <h2 id="wish-title">Wunschliste</h2>
@@ -232,6 +247,7 @@ let csvRevision = 0;
 let dirty = false;
 let loadingCsv = false;
 const resolvingRows = new Set();
+const trashRows = new Set();
 
 function csvField(value) {
   return /[;"\r\n]/.test(value) ? '"' + value.replaceAll('"','""') + '"' : value;
@@ -301,6 +317,7 @@ function readCsv(contents) {
 }
 function loadCsvData(data, name, handle, diskText) {
   resolvingRows.clear();
+  trashRows.clear();
   csvFile = handle;
   csvName = name;
   lastDiskText = diskText.replace(/^\uFEFF/,'');
@@ -482,17 +499,66 @@ function showGame(game) {
   renderGames();
   search.focus();
 }
-function collectionRemoveButton(game,fromPlaying=false) {
+function playTrashAnimation(row,button,finish) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || typeof row.animate !== 'function') {
+    button.classList.add('trash-open');
+    setTimeout(finish,230);
+    return;
+  }
+  const bounds = row.getBoundingClientRect();
+  const target = button.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) { finish(); return; }
+  const ghost = document.createElement('ul');
+  ghost.className = 'desk-list trash-ghost';
+  ghost.setAttribute('aria-hidden','true');
+  ghost.inert = true;
+  Object.assign(ghost.style,{left:bounds.left+'px',top:bounds.top+'px',width:bounds.width+'px',height:bounds.height+'px'});
+  const copy = row.cloneNode(true);
+  copy.querySelector('.now-trash')?.replaceWith(Object.assign(document.createElement('span'),{className:'trash-space'}));
+  ghost.append(copy);
+  document.body.append(ghost);
+  row.classList.add('trash-source');
+  button.classList.add('trash-open');
+  const dx = target.left + target.width / 2 - (bounds.left + bounds.width / 2);
+  const dy = target.top + target.height / 2 + 3 - (bounds.top + bounds.height / 2);
+  let done = false;
+  function close() {
+    if (done) return;
+    done = true;
+    ghost.remove();
+    button.classList.remove('trash-open');
+    button.classList.add('trash-bite');
+    setTimeout(finish,175);
+  }
+  try {
+    const flight = ghost.animate([
+      {transform:'translate(0,0) scale(1)',opacity:1,offset:0},
+      {transform:'translate(0,-2px) scale(1.012,.98)',opacity:1,offset:.10},
+      {transform:'translate('+dx*.69+'px,'+(dy*.69-16)+'px) scale(.34,.50) rotate(-5deg)',opacity:1,offset:.56},
+      {transform:'translate('+dx+'px,'+dy+'px) scale(.015,.09) rotate(4deg)',opacity:0,offset:1}
+    ],{duration:570,delay:150,easing:'cubic-bezier(.36,.03,.44,1)',fill:'forwards'});
+    flight.finished.then(close,close);
+    setTimeout(close,840);
+  } catch { close(); }
+}
+function collectionRemoveButton(game,playingRow=null) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'collection-remove';
-  button.textContent = '×';
+  button.className = playingRow ? 'now-trash' : 'collection-remove';
+  if (playingRow) {
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><g class="trash-lid"><path d="M3.5 6.5h17M9 6.5V4.8h6v1.7"/></g><path d="m6.2 8.5 1 11h9.6l1-11M10.2 11v5.5M13.8 11v5.5"/></svg>';
+  } else button.textContent = '×';
   button.title = 'Aus der Sammlung entfernen';
   button.setAttribute('aria-label',game.title + ' auf ' + game.system + ' aus der Sammlung entfernen');
   button.addEventListener('click', () => {
     const source = game.manual ? extraPlaying : games;
     const index = game.manual ? source.indexOf(game.manual) : source.findIndex(item => item.id === game.id);
     if (index < 0 || !window.confirm('„' + game.title + '“ (' + game.system + ') aus der Sammlung und dem Archiv entfernen? Der Spielstand dieses Eintrags wird ebenfalls entfernt.')) return;
+    if (playingRow) {
+      trashRows.add(playingRow);
+      for (const control of playingRow.querySelectorAll('button')) control.disabled = true;
+    }
     source.splice(index,1);
     if (!game.manual) {
       const shown = visibleGames.findIndex(item => item.id === game.id);
@@ -501,13 +567,27 @@ function collectionRemoveButton(game,fromPlaying=false) {
       planned.delete(game.id);
     }
     saveCsv();
-    renderManualGames();
-    renderDashboard();
-    renderGames();
-    const feedback = byId('playing-feedback');
-    feedback.hidden = false;
-    feedback.textContent = game.title + ' aus der Sammlung entfernt.';
-    byId(fromPlaying ? 'playing-title' : 'results').focus({preventScroll:true});
+    const refresh = () => {
+      renderManualGames();
+      renderDashboard();
+      renderGames();
+    };
+    if (playingRow) {
+      const announcer = byId('trash-announcement');
+      announcer.textContent = game.title + ' aus der Sammlung entfernt.';
+      playTrashAnimation(playingRow,button,() => {
+        if (!trashRows.delete(playingRow)) return;
+        playingRow.remove();
+        if (!trashRows.size) refresh();
+        if (document.activeElement === document.body || document.activeElement === button) byId('playing-title').focus({preventScroll:true});
+      });
+    } else {
+      refresh();
+      const feedback = byId('playing-feedback');
+      feedback.hidden = false;
+      feedback.textContent = game.title + ' aus der Sammlung entfernt.';
+      byId('results').focus({preventScroll:true});
+    }
   });
   return button;
 }
@@ -570,7 +650,7 @@ function renderShortlist(id, items, empty) {
     addGameLabel(item,game.title,game.system);
     if (id === 'currently-playing') {
       const actions = playingActions(game,item);
-      actions.append(collectionRemoveButton(game,true));
+      actions.append(collectionRemoveButton(game,item));
       item.append(actions);
     } else {
       const button = document.createElement('button');
@@ -609,7 +689,7 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
       if (manual) {
         const game = asManualGame(entry);
         const actions = playingActions(game,item);
-        actions.append(collectionRemoveButton(game,true));
+        actions.append(collectionRemoveButton(game,item));
         item.append(actions);
       } else {
         const remove = document.createElement('button');
