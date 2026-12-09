@@ -225,12 +225,12 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <section id="collection" aria-labelledby="collection-title" hidden>
 <div class="intro"><h1 id="collection-title">Meine Spiele</h1><p id="subtitle"></p></div>
 <div class="dashboard">
-<section class="desk-card" aria-labelledby="playing-title"><h2 id="playing-title" tabindex="-1">Wird gerade gespielt</h2>
+<section class="desk-card" aria-labelledby="playing-title"><h2 id="playing-title" tabindex="-1">Angefangen</h2>
 <ul id="currently-playing" class="desk-list"></ul>
 <form id="playing-form" class="wish-form">
 <label>Spiel<input name="title" required maxlength="120"></label>
 <label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
-<label>Spielstatus<select id="playing-status" name="gameStatus"><option value="" selected>Kein Status</option><option value="playing">Wird gespielt</option><option value="finished">Durchgespielt</option><option value="abandoned">Abgebrochen</option><option value="planned">Als Nächstes</option></select></label>
+<label>Spielstatus<select id="playing-status" name="gameStatus"><option value="" selected>Kein Status</option><option value="playing">Angefangen</option><option value="finished">Durchgespielt</option><option value="abandoned">Abgebrochen</option><option value="planned">Als Nächstes</option></select></label>
 <label>Besitzart<select id="playing-access" name="access" required><option value="">Auswählen</option><option>Physisch</option><option>Digital</option><option>Abozugang</option></select></label>
 <button type="submit">Hinzufügen</button>
 </form>
@@ -303,7 +303,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <script>
 const states = [
   {id:'unplayed', label:'Nicht angefangen', stat:'Pile of Shame', color:'#ff3045', disc:'#ff2038'},
-  {id:'playing', label:'Wird gespielt', color:'#ff9d00', disc:'#ff9d00'},
+  {id:'playing', label:'Angefangen', csvLabel:'Wird gespielt', color:'#ff9d00', disc:'#ff9d00'},
   {id:'finished', label:'Durchgespielt', color:'#24ed62', disc:'#15e64f'},
   {id:'abandoned', label:'Abgebrochen', color:'#b98aff', disc:'#ab68ff'}
 ];
@@ -427,8 +427,8 @@ function csvText() {
   const rank = list => new Map(list.map((game,i) => [planKey(game),String(i+1)]));
   const planRank = rank(getPlannedGames(true)), activeRank = rank(getPlayingGames(true));
   const rows = allArchiveGames().map(game => {
-    const key = planKey(game);
-    return [encodeField(game.system),encodeField(game.title),states.find(s => s.id === stateOf(game)).label,
+    const key = planKey(game), state = states.find(s => s.id === stateOf(game));
+    return [encodeField(game.system),encodeField(game.title),state.csvLabel ?? state.label,
       isPlanned(game) ? 'Ja' : 'Nein',game.manual ? 'Manuell' : 'Sammlung',accessOf(game),planRank.get(key) || '',activeRank.get(key) || ''];
   });
   for (const [title,system,format] of wishlist) rows.push([encodeField(system),encodeField(title),'Nicht angefangen','Nein','Wunschliste',format || '','','']);
@@ -463,6 +463,7 @@ function readCsv(contents) {
   const [header,...rows] = parsed;
   if (header.length < 2 || header.length > csvHeader.length || header.some((name,i) => name.trim() !== csvHeader[i])) return null;
   const labels = new Map(states.map(s => [s.label,s.id]));
+  for (const state of states) if (state.csvLabel) labels.set(state.csvLabel,state.id);
   labels.set('In Arbeit','playing');
   const owned = [], manual = [], wishes = [], seen = new Set(), planRanks = [], playingRanks = [];
   for (const row of rows) {
@@ -1101,7 +1102,7 @@ function renderShortlist(id, items, empty) {
   }
 }
 function renderDashboard(keepPlanned=false) {
-  renderShortlist('currently-playing',getPlayingGames(),'Du spielst gerade kein Spiel.');
+  renderShortlist('currently-playing',getPlayingGames(),'Keine angefangenen Spiele.');
   if (!keepPlanned && !plannedExitRows.size) renderPlannedList();
 }
 function renderPlannedList() {
@@ -1568,7 +1569,7 @@ const renderWishes = editableList({
 });
 editableList({
   formId:'playing-form',feedbackId:'playing-feedback',entries:extraPlaying,manual:true,
-  removeLabel:'aus „Wird gerade gespielt“ entfernen',onChange:() => {
+  removeLabel:'aus „Angefangen“ entfernen',onChange:() => {
     renderDashboard();
     renderGames();
     saveCsv();
