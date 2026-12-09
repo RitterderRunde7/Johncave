@@ -457,6 +457,8 @@ function readCsv(contents) {
   return {owned,manual,wishes,planOrder:sortedKeys(planRanks),activeOrder:sortedKeys(playingRanks),hasPlans:header.length >= 4,hasLists:header.length >= 5};
 }
 function loadCsvData(data, name, handle, diskText) {
+  collectionSections.clear();
+  groups.replaceChildren();
   resolvingRows.clear();
   trashRows.clear();
   plannedExitRows.clear();
@@ -893,6 +895,7 @@ function collectionRemoveButton(game,playingRow=null,collectionRow=null,collecti
     const wasPlaying = stateOf(game) === 'playing';
     const visibleIndex = game.manual ? -1 : visibleGames.findIndex(item => item.id === game.id);
     exitSet.add(row);
+    if(collectionRow) collectionRowsByGame.delete(gameIdentity(game));
     for (const control of row.querySelectorAll('button,select')) control.disabled = true;
     source.splice(index,1);
     if (!game.manual) {
@@ -1540,131 +1543,178 @@ editableList({
 });
 options(statusFilter, states.map(state => [state.id,state.label]));
 
+const collectionRowsByGame = new WeakMap();
+const collectionSections = new Map();
+let collectionEmpty;
+function reconcileCollectionChildren(parent, desired) {
+  const actual=Array.from(parent.children);
+  if(actual.length===desired.length && actual.every((child,i)=>child===desired[i])) return;
+  if(!actual.length) { parent.append(...desired); return; }
+  const keep = new Set(desired);
+  for (const child of actual) {
+    if (!keep.has(child)) child.remove();
+  }
+  for (let i=0;i<desired.length;i++) {
+    const current=parent.children[i] || null;
+    if (current!==desired[i]) parent.insertBefore(desired[i],current);
+  }
+}
+function createCollectionRow(game,section) {
+  const {system}=game, row=document.createElement('div'), title=document.createElement('span');
+  row.className='row';
+  title.textContent=displayTitle(game.title);
+  if(game.manual) {
+    const badge=document.createElement('small');
+    badge.className='manual-badge';
+    badge.textContent='Manuell';
+    title.append(badge);
+  }
+  const ownership=document.createElement('label'), selector=document.createElement('select');
+  ownership.className='game-access';
+  selector.setAttribute('aria-label','Besitzart für '+game.title+' auf '+system);
+  ownership.append('Besitzart',selector);
+  title.append(ownership);
+
+  const buttons=document.createElement('div');
+  buttons.className='status-buttons';
+  buttons.setAttribute('role','group');
+  const statusChoices=[];
+  let previousState,previousAccess,previousPlan,medium;
+  const sync=()=>{
+    const access=accessOf(game), state=stateOf(game), queued=isPlanned(game);
+    if(access!==previousAccess) {
+      if(previousAccess===undefined||access==='Offen'||previousAccess==='Offen') {
+        selector.replaceChildren();
+        if(access==='Offen') selector.add(new Option('Nicht zugeordnet','Offen'));
+        options(selector,accessChoices.map(label=>[label,label]));
+      }
+      selector.value=access;
+      if(medium && accessChoices.includes(access)) paintMedium(medium,system,access);
+      else {
+        medium?.remove();
+        medium=mediaBadge(system,access);
+        if(medium) title.insertBefore(medium,title.firstElementChild);
+      }
+      previousAccess=access;
+    }
+    if(state!==previousState) {
+      buttons.setAttribute('aria-label','Spielstatus für '+game.title+' auf '+system+(state==='unplayed'?': Nicht angefangen':''));
+      for(const [id,button] of statusChoices) button.setAttribute('aria-pressed',String(id===state));
+      previousState=state;
+    }
+    if(queued!==previousPlan) {
+      plan.setAttribute('aria-pressed',String(queued));
+      previousPlan=queued;
+    }
+  };
+  selector.addEventListener('change',()=>{
+    if(!accessChoices.includes(selector.value)) return;
+    const restore=snapshotGame(game);
+    setAccess(game,selector.value);
+    sync();
+    renderDashboard();
+    saveCsv();
+    showPlayingFeedback(game.title+' · Besitzart geändert.',restore);
+    if(statsResultOnly&&!isOwned(game)) { renderGames(); statusFilter.focus(); }
+  });
+  for(const state of states.filter(entry=>entry.id!=='unplayed')) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.style.setProperty('--status-color',state.color);
+    button.textContent=state.label;
+    button.addEventListener('click',()=>{
+      const previousStatus=stateOf(game), next=previousStatus===state.id?'unplayed':state.id;
+      const startHeight=next==='playing'?activeEmptyHeight():0;
+      const restore=snapshotGame(game);
+      setGameState(game,next);
+      showPlayingFeedback(game.title+(next==='unplayed'?' zurückgesetzt.':' · '+state.label),restore,previousStatus==='playing'?game:null);
+      sync();
+      renderDashboard();
+      if(next==='playing') spawnPlayingGame(game,startHeight);
+      if(statusFilter.value&&statusFilter.value!==next) {renderGames();statusFilter.focus();}
+    });
+    statusChoices.push([state.id,button]);
+    buttons.append(button);
+  }
+  const plan=document.createElement('button');
+  plan.type='button';
+  plan.className='plan-button';
+  plan.textContent='Als Nächstes';
+  plan.addEventListener('click',()=>{
+    const restore=snapshotGame(game), initial=plannedEmptyHeight(), queued=!isPlanned(game);
+    setPlanned(game,queued);
+    showPlayingFeedback(game.title+(queued?' vorgemerkt.':' · Vormerkung entfernt.'),restore);
+    sync();
+    saveCsv();
+    renderDashboard();
+    if(queued) spawnPlannedGame(game,initial);
+  });
+  buttons.append(plan,collectionRemoveButton(game,null,row,section));
+  row.append(title,buttons);
+  return {row,sync};
+}
 function renderGames() {
-  byId('clear-search').hidden = !search.value;
-  const terms = searchText(search.value).split(' ').filter(Boolean);
-  const allGames = listedGames();
-  const platformCount = new Set(allGames.map(game => game.system)).size;
-  byId('subtitle').textContent = allGames.length + (allGames.length === 1 ? ' Eintrag auf ' : ' Einträge auf ') + platformCount + (platformCount === 1 ? ' Plattform' : ' Plattformen');
-  const matches = allGames.filter(game =>
-    (!statsResultOnly || isOwned(game)) &&
-    (!platform.value || game.system === platform.value) &&
-    (!statusFilter.value || stateOf(game) === statusFilter.value) &&
-    terms.every(term => term.length === 1
-      ? searchText(game.title).split(' ').includes(term)
-      : searchText(game.title).includes(term))
-  );
-  byId('results').textContent = (matches.length === 1 ? '1 Eintrag' : matches.length + ' Einträge') + (statsResultOnly ? ' · Nur gekaufte Spiele' : '');
-  groups.replaceChildren();
-  if (!matches.length) {
-    groups.textContent = 'Keine Spiele für diese Auswahl gefunden.';
+  // A refresh while a collection row is exiting would remove the original
+  // animated node early. Its exit callback will reconcile the latest state.
+  if(collectionExitRows.size) return;
+  byId('clear-search').hidden=!search.value;
+  const terms=searchText(search.value).split(' ').filter(Boolean);
+  const allGames=listedGames(), platforms=new Set(), byPlatform=new Map();
+  let total=0;
+  for(const game of allGames) {
+    const {system}=game;
+    platforms.add(system);
+    if((statsResultOnly&&!isOwned(game)) ||
+       (platform.value&&system!==platform.value) ||
+       (statusFilter.value&&stateOf(game)!==statusFilter.value)) continue;
+    if(terms.length) {
+      const title=searchText(game.title);
+      if(!terms.every(term=>term.length===1 ? title.split(' ').includes(term) : title.includes(term))) continue;
+    }
+    if(!byPlatform.has(system)) byPlatform.set(system,[]);
+    byPlatform.get(system).push(game);
+    total++;
+  }
+  for(const system of collectionSections.keys()) if(!platforms.has(system)) collectionSections.delete(system);
+  const subtitle=allGames.length+(allGames.length===1?' Eintrag auf ':' Einträge auf ')+platforms.size+(platforms.size===1?' Plattform':' Plattformen');
+  const results=(total===1?'1 Eintrag':total+' Einträge')+(statsResultOnly?' · Nur gekaufte Spiele':'');
+  if(byId('subtitle').textContent!==subtitle) byId('subtitle').textContent=subtitle;
+  if(byId('results').textContent!==results) byId('results').textContent=results;
+  if(!total) {
+    if(!collectionEmpty) {
+      collectionEmpty=document.createElement('div');
+      collectionEmpty.textContent='Keine Spiele für diese Auswahl gefunden.';
+    }
+    reconcileCollectionChildren(groups,[collectionEmpty]);
     return;
   }
-  for (const system of new Set(matches.map(game => game.system))) {
-    const titles = matches.filter(game => game.system === system);
-    if (!titles.length) continue;
-    const section = document.createElement('section');
-    section.className = 'group';
-    const heading = document.createElement('h2');
-    const count = document.createElement('span');
-    count.textContent = titles.length;
-    heading.append(system, count);
-    section.append(heading);
-    for (const game of titles) {
-      const row = document.createElement('div');
-      row.className = 'row';
-      const title = document.createElement('span');
-      title.textContent = displayTitle(game.title);
-      const medium = mediaBadge(game.system,accessOf(game));
-      if (medium) title.append(medium);
-      if (game.manual) {
-        const badge = document.createElement('small');
-        badge.className = 'manual-badge';
-        badge.textContent = 'Manuell';
-        title.append(badge);
-      }
-      const ownership = document.createElement('label');
-      ownership.className = 'game-access';
-      const selector = document.createElement('select');
-      selector.setAttribute('aria-label','Besitzart für ' + game.title + ' auf ' + system);
-      const syncOptions = () => {
-        selector.replaceChildren();
-        const value = accessOf(game);
-        if (value === 'Offen') selector.add(new Option('Nicht zugeordnet','Offen'));
-        options(selector,accessChoices.map(label => [label,label]));
-        selector.value = value;
-      };
-      syncOptions();
-      selector.addEventListener('change', () => {
-        if (!accessChoices.includes(selector.value)) return;
-        const restore = snapshotGame(game);
-        setAccess(game,selector.value);
-        paintMedium(medium,game.system,selector.value);
-        renderDashboard();
-        saveCsv();
-        showPlayingFeedback(game.title + ' · Besitzart geändert.',restore);
-        if (statsResultOnly && !isOwned(game)) { renderGames(); statusFilter.focus(); }
-        else syncOptions();
-      });
-      ownership.append('Besitzart',selector);
-      title.append(ownership);
-      const buttons = document.createElement('div');
-      buttons.className = 'status-buttons';
-      buttons.setAttribute('role','group');
-      const labelStatus = () => buttons.setAttribute('aria-label','Spielstatus für ' + game.title + ' auf ' + system + (stateOf(game) === 'unplayed' ? ': Nicht angefangen' : ''));
-      labelStatus();
-      const statusChoices = [];
-      for (const state of states.filter(entry => entry.id !== 'unplayed')) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.style.setProperty('--status-color', state.color);
-        button.textContent = state.label;
-        button.setAttribute('aria-pressed',String(state.id === stateOf(game)));
-        button.addEventListener('click', () => {
-          const previousStatus = stateOf(game);
-          const next = previousStatus === state.id ? 'unplayed' : state.id;
-          const startHeight = next === 'playing' ? activeEmptyHeight() : 0;
-          const restore = snapshotGame(game);
-          setGameState(game,next);
-          showPlayingFeedback(game.title + (next === 'unplayed' ? ' zurückgesetzt.' : ' · ' + state.label),restore,previousStatus === 'playing' ? game : null);
-          labelStatus();
-          renderDashboard();
-          if (next === 'playing') spawnPlayingGame(game,startHeight);
-          if (statusFilter.value && statusFilter.value !== next) {
-            renderGames();
-            statusFilter.focus();
-          } else {
-            for (const choice of statusChoices) {
-              choice.setAttribute('aria-pressed',String(next !== 'unplayed' && choice === button));
-            }
-          }
-        });
-        statusChoices.push(button);
-        buttons.append(button);
-      }
-      const plan = document.createElement('button');
-      plan.type = 'button';
-      plan.className = 'plan-button';
-      plan.textContent = 'Als Nächstes';
-      plan.setAttribute('aria-pressed',String(isPlanned(game)));
-      plan.addEventListener('click', () => {
-        const restore = snapshotGame(game);
-        const initial = plannedEmptyHeight();
-        const queued = !isPlanned(game);
-        setPlanned(game,queued);
-        showPlayingFeedback(game.title + (queued ? ' vorgemerkt.' : ' · Vormerkung entfernt.'),restore);
-        plan.setAttribute('aria-pressed',String(queued));
-        saveCsv();
-        renderDashboard();
-        if(queued) spawnPlannedGame(game,initial);
-      });
-      buttons.append(plan);
-      buttons.append(collectionRemoveButton(game,null,row,section));
-      row.append(title,buttons);
-      section.append(row);
+  const sections=[];
+  for(const [system,titles] of byPlatform) {
+    let group=collectionSections.get(system);
+    if(!group) {
+      const section=document.createElement('section'), heading=document.createElement('h2'), count=document.createElement('span');
+      section.className='group';
+      heading.append(system,count);
+      group={section,heading,count};
+      collectionSections.set(system,group);
     }
-    groups.append(section);
+    const count=String(titles.length);
+    if(group.count.textContent!==count) group.count.textContent=count;
+    const children=[group.heading];
+    for(const game of titles) {
+      const key=gameIdentity(game);
+      let view=collectionRowsByGame.get(key);
+      if(!view) {
+        view=createCollectionRow(game,group.section);
+        collectionRowsByGame.set(key,view);
+      }
+      view.sync();
+      children.push(view.row);
+    }
+    reconcileCollectionChildren(group.section,children);
+    sections.push(group.section);
   }
+  reconcileCollectionChildren(groups,sections);
 }
 
 let statsResultOnly = false;
