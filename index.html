@@ -845,24 +845,27 @@ function renderGames() {
       const buttons = document.createElement('div');
       buttons.className = 'status-buttons';
       buttons.setAttribute('role','group');
-      buttons.setAttribute('aria-label','Spielstatus für ' + game.title + ' auf ' + system);
+      const labelStatus = () => buttons.setAttribute('aria-label','Spielstatus für ' + game.title + ' auf ' + system + (stateOf(game) === 'unplayed' ? ': Nicht angefangen' : ''));
+      labelStatus();
       const statusChoices = [];
-      for (const state of states) {
+      for (const state of states.filter(entry => entry.id !== 'unplayed')) {
         const button = document.createElement('button');
         button.type = 'button';
         button.style.setProperty('--status-color', state.color);
         button.textContent = state.label;
         button.setAttribute('aria-pressed',String(state.id === stateOf(game)));
         button.addEventListener('click', () => {
-          setGameState(game,state.id);
+          const next = stateOf(game) === state.id ? 'unplayed' : state.id;
+          setGameState(game,next);
+          labelStatus();
           renderManualGames();
           renderDashboard();
-          if (statusFilter.value && statusFilter.value !== state.id) {
+          if (statusFilter.value && statusFilter.value !== next) {
             renderGames();
             statusFilter.focus();
           } else {
             for (const choice of statusChoices) {
-              choice.setAttribute('aria-pressed',String(choice === button));
+              choice.setAttribute('aria-pressed',String(next !== 'unplayed' && choice === button));
             }
           }
         });
