@@ -252,7 +252,10 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <label>Plattform<select id="wish-platform" name="platform"><option value="">Offen</option></select></label>
 <button>Hinzufügen</button>
 </form>
-<p id="wish-feedback" role="status" hidden></p>
+<div id="wish-feedback" class="playing-feedback" hidden>
+<span id="wish-feedback-text" role="status"></span>
+<button id="wish-undo" type="button" class="playing-undo" aria-label="Rückgängig" title="Rückgängig" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 4-6.3A8 8 0 0 1 20 13M4 8.5v5h5"/></svg></button>
+</div>
 </section>
 <div class="desk-columns">
 
@@ -549,6 +552,7 @@ function loadCsvData(data, name, handle, diskText) {
   byId('csv-empty').hidden = true;
   byId('stats-tab').disabled = false;
   csvExport.disabled = false;
+  renderWishes.clearFeedback();
   renderWishes();
   renderDashboard();
   showView();
@@ -1224,10 +1228,51 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
   const form = byId(formId);
   const feedback = byId(feedbackId);
   const exits = new Map();
-  function showFeedback(message) {
-    feedback.hidden = false;
-    feedback.textContent = message;
+  const feedbackLabel = manual ? null : byId(feedbackId+'-text');
+  const undoButton = manual ? null : byId('wish-undo');
+  const feedbackTimers = new Set();
+  let undoAction = null, undoDeadline = 0;
+  function later(callback,delay) {
+    const timer = setTimeout(() => {
+      feedbackTimers.delete(timer);
+      callback();
+    },delay);
+    feedbackTimers.add(timer);
   }
+  function showFeedback(message,undo=null) {
+    if (!undoButton) return;
+    for (const timer of feedbackTimers) clearTimeout(timer);
+    feedbackTimers.clear();
+    feedback.classList.remove('is-fading');
+    undoButton.classList.remove('is-fading');
+    feedbackLabel.textContent = message;
+    feedback.hidden = !message;
+    undoAction = message ? undo : null;
+    undoDeadline = undoAction ? Date.now()+undoPlayingWindowMs : 0;
+    undoButton.hidden = undoButton.disabled = !undoAction;
+    if (!message) return;
+    const fadeMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
+    if (undoAction) later(() => {
+      undoAction = null;
+      undoDeadline = 0;
+      if (document.activeElement === undoButton) form.elements.platform.focus({preventScroll:true});
+      undoButton.disabled = true;
+      undoButton.classList.add('is-fading');
+      later(() => { undoButton.hidden = true; },fadeMs);
+    },undoPlayingWindowMs);
+    later(() => {
+      feedback.classList.add('is-fading');
+      later(() => { feedback.hidden = true; feedbackLabel.textContent = ''; },fadeMs);
+    },playingMessageWindowMs);
+  }
+  undoButton?.addEventListener('click',() => {
+    if (!undoAction || Date.now() >= undoDeadline) return;
+    const restore = undoAction;
+    undoAction = null;
+    restore();
+    if (document.activeElement === undoButton) form.elements.platform.focus({preventScroll:true});
+    showFeedback('Änderung rückgängig gemacht.');
+  });
   function render() {
     if (!list) return;
     for (const cancel of exits.values()) cancel?.();
@@ -1272,7 +1317,12 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
         };
         entries.splice(index,1);
         onChange?.();
-        showFeedback(title + ' entfernt.');
+        const removedName = '„' + displayTitle(title) + '“' + (system ? ' (' + system + ')' : '');
+        showFeedback(removedName + ' entfernt.',() => {
+          entries.splice(index,0,entry);
+          render();
+          onChange?.();
+        });
         if (!motion) { finish(); return; }
         remove.setAttribute('aria-disabled','true');
         exits.set(item,playTrashAnimation(item,remove,() => {
@@ -1357,6 +1407,7 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
     if (manual && gameStatus === 'playing') spawnPlayingGame(asManualGame(entry),startHeight);
     if (manual && wantsPlan) spawnPlannedGame(asManualGame(entry),planStart);
   });
+  render.clearFeedback = () => showFeedback('');
   render();
   return render;
 }
