@@ -1061,6 +1061,56 @@ function renderPlannedList() {
 function manualTitleKey(title,system) {
   return JSON.stringify([searchText(title),system || '']);
 }
+function collectionPlatformKey(system) {
+  const clean=searchText(system.normalize('NFKC')).replace(/\s/g,'');
+  const ps=clean.match(/^(?:ps|playstation)([1-5])(?:pro|slim)?$/);
+  if (ps) return 'ps'+ps[1];
+  if (/^(?:playstation|psone|psx)$/.test(clean)) return 'ps1';
+  if (/^(?:xboxone|xboxseriesxboxone|xboxonexboxseriesx|xboxoneseriesx|xboxseriesx|xboxseriess)$/.test(clean)) return 'xboxone-series';
+  if (/^(?:nintendo)?switch2$/.test(clean)) return 'switch2';
+  if (/^(?:nintendo)?switch$/.test(clean)) return 'switch';
+  return clean;
+}
+function collectionTitleTokens(title) {
+  const tokens=searchText(title.normalize('NFKC')).split(' ');
+  const roman=['','i','ii','iii','iv','v','vi','vii','viii','ix','x','xi','xii','xiii','xiv','xv','xvi','xvii','xviii','xix','xx'];
+  const decimalized=tokens.map((part,i)=>{
+    const number=roman.indexOf(part);
+    return number>0 && i>0 && (part.length>1 || i===tokens.length-1) ? String(number) : part;
+  }).join(' ');
+  return {key:tokens.join(''),comparable:decimalized.replace(/\s/g,''),numbers:(decimalized.match(/\d+/g)||[]).join(',')};
+}
+function collectionEditDistance(left,right) {
+  let prev=Array.from({length:right.length+1},(_,i)=>i);
+  for (let i=1;i<=left.length;i++) {
+    const row=[i];
+    for (let j=1;j<=right.length;j++)
+      row[j]=Math.min(prev[j]+1,row[j-1]+1,prev[j-1]+(left[i-1]===right[j-1]?0:1));
+    prev=row;
+  }
+  return prev[right.length];
+}
+function collectionDuplicateCheck(title,system) {
+  const target=collectionTitleTokens(title);
+  const targetSystem=collectionPlatformKey(system);
+  const close=[], exact=[];
+  if (!target.key || !targetSystem) return {exact,close};
+  const left=Array.from(target.comparable);
+  for (const game of [...games,...extraPlaying.map(asManualGame)]) {
+    if (collectionPlatformKey(game.system)!==targetSystem) continue;
+    const candidate=collectionTitleTokens(game.title);
+    if (candidate.key===target.key) { exact.push(game); continue; }
+    if (!candidate.key || candidate.numbers!==target.numbers) continue;
+    const right=Array.from(candidate.comparable);
+    const size=Math.max(left.length,right.length);
+    const limit=size<5?1:size<9?2:3;
+    if (Math.abs(left.length-right.length)>limit) continue;
+    const distance=collectionEditDistance(left,right);
+    if (distance<=limit) close.push({game,distance});
+  }
+  close.sort((a,b)=>a.distance-b.distance);
+  return {exact,close:close.map(x=>x.game)};
+}
 function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,manual=false}) {
   const list = manual ? null : byId(listId);
   const form = byId(formId);
@@ -1120,15 +1170,23 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
     const startHeight = manual && gameStatus === 'playing' ? activeEmptyHeight() : 0;
     const planStart = wantsPlan ? plannedEmptyHeight() : 0;
     if (manual) {
-      const existing = duplicate ? asManualGame(duplicate) : games.find(game => manualTitleKey(game.title,game.system) === key);
+      const matches = collectionDuplicateCheck(title,system);
+      const existing = matches.exact[0];
       if (existing) {
-        const restore = snapshotGame(existing);
         const beforeStatus = stateOf(existing);
-        setAccess(existing,access);
         const nextStatus = wantsPlan && beforeStatus !== 'playing' ? beforeStatus : selectedStatus ? gameStatus : beforeStatus;
+        const message = '„'+displayTitle(existing.title)+'“ ist für '+existing.system+' bereits in der Sammlung.';
+        const change = access!==accessOf(existing) || nextStatus!==beforeStatus || (wantsPlan&&!isPlanned(existing));
+        if (!change || matches.exact.length>1) {
+          window.alert(message+'\nEs wurde kein zweiter Eintrag angelegt.');
+          return;
+        }
+        if (!window.confirm(message+'\n\nStattdessen den vorhandenen Eintrag mit deinen Angaben aktualisieren?')) return;
+        const restore = snapshotGame(existing);
+        setAccess(existing,access);
         if(wantsPlan) setPlanned(existing,true);
         setGameState(existing,nextStatus,wantsPlan);
-        showPlayingFeedback(title + (wantsPlan ? ' vorgemerkt.' : ' aktualisiert.'),restore);
+        showPlayingFeedback(displayTitle(existing.title) + (wantsPlan ? ' vorgemerkt.' : ' aktualisiert.'),restore);
         form.reset();
         render();
         renderDashboard();
@@ -1136,6 +1194,10 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
         if (nextStatus === 'playing' && beforeStatus !== 'playing') spawnPlayingGame(existing,startHeight);
         if (wantsPlan && isPlanned(existing)) spawnPlannedGame(existing,planStart);
         return;
+      }
+      if (matches.close.length) {
+        const similar=[...new Set(matches.close.map(game=>'„'+displayTitle(game.title)+'“'))].slice(0,3).join(', ');
+        if (!window.confirm('Schon in der Sammlung für '+system+': '+similar+'.\n\nIst „'+displayTitle(title)+'“ wirklich ein anderes Spiel und soll separat hinzugefügt werden?')) return;
       }
     }
     const entry = manual ? [title,system,gameStatus,access,wantsPlan] : [title,system];
