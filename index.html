@@ -130,7 +130,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <form id="playing-form" class="wish-form">
 <label>Spiel<input name="title" required maxlength="120"></label>
 <label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
-<label>Spielstatus<select id="playing-status" name="gameStatus" required><option value="unplayed">Nicht angefangen</option><option value="playing" selected>Wird gespielt</option><option value="finished">Durchgespielt</option><option value="abandoned">Abgebrochen</option></select></label>
+<label>Spielstatus<select id="playing-status" name="gameStatus"><option value="" selected>Kein Status</option><option value="playing">Wird gespielt</option><option value="finished">Durchgespielt</option><option value="abandoned">Abgebrochen</option></select></label>
 <label>Besitzart<select id="playing-access" name="access" required><option value="">Auswählen</option><option>Digital</option><option>Physisch</option><option>Abo</option></select></label>
 <button>Hinzufügen</button>
 </form>
@@ -640,15 +640,17 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
       return;
     }
     const access = manual ? form.elements.access.value : '';
-    const gameStatus = manual ? form.elements.gameStatus.value : '';
+    const selectedStatus = manual ? form.elements.gameStatus.value : '';
+    const gameStatus = selectedStatus || 'unplayed';
     const chosen = states.find(state => state.id === gameStatus);
     if (manual && (!accessChoices.includes(access) || !chosen)) return;
     if (manual) {
       const existing = duplicate ? asManualGame(duplicate) : games.find(game => manualTitleKey(game.title,game.system) === key);
       if (existing) {
         setAccess(existing,access);
-        setGameState(existing,gameStatus);
-        showFeedback(title + ' · ' + chosen.label);
+        const nextStatus = selectedStatus ? gameStatus : stateOf(existing);
+        setGameState(existing,nextStatus);
+        showFeedback(title + ' aktualisiert.');
         form.reset();
         render();
         renderDashboard();
@@ -657,7 +659,7 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
       }
     }
     entries.push(manual ? [title,system,gameStatus,access] : [title,system]);
-    showFeedback(title + ' hinzugefügt' + (manual ? ' · ' + chosen.label : '.'));
+    showFeedback(title + ' hinzugefügt' + (manual && selectedStatus ? ' · ' + chosen.label : '.'));
     form.reset();
     render();
     onChange?.();
