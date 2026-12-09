@@ -194,6 +194,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .duplicate-actions button{min-height:44px;padding:7px 12px}
 .duplicate-actions .duplicate-primary{color:#d9ecff;border-color:#587ea9;background:#28405b}
 @media(max-width:375px){.duplicate-panel{padding:16px}.duplicate-actions button{flex:1 1 130px}}
+#groups.search-scroll-stable{min-block-size:var(--search-runway,0px);overflow-anchor:none}
 </style>
 </head>
 <body><main>
@@ -1653,10 +1654,30 @@ function createCollectionRow(game,section) {
   row.append(title,buttons);
   return {row,sync};
 }
+let searchRunway = -1;
+function reserveSearchRunway() {
+  if (document.activeElement !== search || !csvName) return;
+  const visual = window.visualViewport;
+  const viewportBottom = Math.max(document.documentElement.clientHeight, window.innerHeight || 0, visual ? visual.offsetTop + visual.height : 0);
+  // Keep the present scroll position reachable if the filtered list becomes shorter.
+  // Reserve only the gap below the top of the results, not the old list height.
+  const floor = Math.max(0,Math.ceil(viewportBottom - groups.getBoundingClientRect().top + 24));
+  if (floor === searchRunway) return;
+  if (searchRunway < 0) groups.classList.add('search-scroll-stable');
+  searchRunway = floor;
+  groups.style.setProperty('--search-runway',floor+'px');
+}
+function releaseSearchRunway() {
+  if (searchRunway < 0) return;
+  searchRunway = -1;
+  groups.classList.remove('search-scroll-stable');
+  groups.style.removeProperty('--search-runway');
+}
 function renderGames() {
   // A refresh while a collection row is exiting would remove the original
   // animated node early. Its exit callback will reconcile the latest state.
   if(collectionExitRows.size) return;
+  reserveSearchRunway();
   byId('clear-search').hidden=!search.value;
   const terms=searchText(search.value).split(' ').filter(Boolean);
   const allGames=listedGames(), platforms=new Set(), byPlatform=new Map();
@@ -1945,6 +1966,9 @@ function showView() {
   else renderGames();
 }
 const renderUnrestrictedGames = () => { statsResultOnly = false; renderGames(); };
+search.addEventListener('focus',reserveSearchRunway);
+search.addEventListener('blur',releaseSearchRunway);
+window.visualViewport?.addEventListener('resize',reserveSearchRunway);
 search.addEventListener('input',renderUnrestrictedGames);
 byId('clear-search').addEventListener('click', () => {
   search.value = '';
