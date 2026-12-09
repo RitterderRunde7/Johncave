@@ -77,6 +77,13 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .manual-badge{display:block;color:var(--muted);font-size:.77rem}
 @media(max-width:540px){#currently-playing li{display:grid;grid-template-columns:1fr;padding:9px 0}.now-actions{justify-content:flex-start}}
 .desk-list small{display:block;color:var(--muted)}
+.media-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;inline-size:1.04rem;block-size:1.04rem;margin-inline-start:.35em;color:#d9caef;vertical-align:-.15em}
+.media-icon svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.media-icon[data-medium="digital"]{color:#8ed8ee}
+.media-icon[data-medium="abo"]{color:#dbc1fb}
+.media-icon[data-medium="offen"]{color:var(--muted);opacity:.75}
+.media-icon--editable:focus-within,.media-icon--editable:hover{outline:1px solid currentColor;outline-offset:3px;border-radius:3px;opacity:1}
+.media-icon--editable select{position:absolute;inset:-6px;inline-size:calc(100% + 12px);block-size:calc(100% + 12px);opacity:0;padding:0;cursor:pointer}
 .wish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));column-gap:18px}
 .wish-grid li:last-child{border-bottom:1px solid var(--border)}
 .wish-grid button{flex:none;padding:3px 8px}
@@ -351,7 +358,7 @@ function csvText() {
     return [encodeField(game.system),encodeField(game.title),states.find(s => s.id === stateOf(game)).label,
       isPlanned(game) ? 'Ja' : 'Nein',game.manual ? 'Manuell' : 'Sammlung',accessOf(game),planRank.get(key) || '',activeRank.get(key) || ''];
   });
-  for (const [title,system] of wishlist) rows.push([encodeField(system),encodeField(title),'Nicht angefangen','Nein','Wunschliste','','','']);
+  for (const [title,system,format] of wishlist) rows.push([encodeField(system),encodeField(title),'Nicht angefangen','Nein','Wunschliste',format || '','','']);
   return '\uFEFF' + [csvHeader,...rows].map(r => r.map(csvField).join(';')).join('\r\n') + '\r\n';
 }
 function parseCsvRows(text, delimiter) {
@@ -396,7 +403,7 @@ function readCsv(contents) {
     if (header.length >= 4 && !['Ja','Nein'].includes(plan)) return null;
     if (type === 'Wunschliste' && (plan !== 'Nein' || labels.get(status) !== 'unplayed')) return null;
     const access = header.length >= 6 ? accessField : type === 'Sammlung' ? 'Physisch' : type === 'Manuell' ? 'Offen' : '';
-    if (type === 'Wunschliste' ? access !== '' : ![...accessChoices,'Offen'].includes(access)) return null;
+    if (type === 'Wunschliste' ? !['','Offen',...accessChoices].includes(access) : ![...accessChoices,'Offen'].includes(access)) return null;
     const id = gameId(system,title);
     const unique = JSON.stringify([type,type === 'Sammlung' ? id : manualTitleKey(title,system)]);
     if (seen.has(unique)) return null;
@@ -405,7 +412,7 @@ function readCsv(contents) {
     if (plan === 'Ja' && /^[1-9]\d*$/.test(planRank) && Number.isSafeInteger(Number(planRank))) planRanks.push([orderKey,Number(planRank)]);
     if (type !== 'Wunschliste' && labels.get(status) === 'playing' && /^[1-9]\d*$/.test(activeRank) && Number.isSafeInteger(Number(activeRank))) playingRanks.push([orderKey,Number(activeRank)]);
     if (type === 'Manuell') manual.push([title,system,labels.get(status),access,plan === 'Ja']);
-    else if (type === 'Wunschliste') wishes.push([title,system]);
+    else if (type === 'Wunschliste') wishes.push([title,system,access === 'Offen' ? '' : access]);
     else owned.push({id,system,title,status:labels.get(status) || 'unplayed',plan:plan === 'Ja',access});
   }
   const sortedKeys = pairs => pairs.sort((a,b)=>a[1]-b[1]).map(([key])=>key);
@@ -582,9 +589,67 @@ function displayTitle(title) {
   const cod = !known && main.match(/^(Call of Duty) (Modern Warfare(?: [IVX2-9]+)?|Black Ops(?: [IVX2-9]+)?)$/i);
   return [...(known ?? (cod ? cod.slice(1) : [main])),...suffixes].join(' - ');
 }
-function addGameLabel(item,title,system) {
+const mediumSilhouettes = {
+  disc:'<circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="2"/><path d="M6.7 12a5.3 5.3 0 0 1 5.3-5.3m0 10.6a5.3 5.3 0 0 0 5.3-5.3"/>',
+  cart:'<path d="M6 3.5h8.5L19 8v11.2H16V21H6V3.5Z"/><rect x="8" y="7" width="8" height="6" rx=".7"/><path d="M8.5 16v2.5m2.5-2.5v2.5m2.5-2.5v2.5m2.5-2.5v1.2"/>',
+  umd:'<path d="M20 20H5.5V10a7.25 7.25 0 0 1 14.5 0v10Z"/><circle cx="12.8" cy="10.8" r="4.25"/><circle cx="12.8" cy="10.8" r="1.15"/><path d="M8.5 17h3.8"/>',
+  box:'<rect x="4" y="4.5" width="16" height="15" rx="1.8"/><path d="M4.5 9.5h15m-10 4h5"/>',
+  digital:'<path d="M12 3.5v10m-3.8-3.8 3.8 3.8 3.8-3.8M4 14.5v4a1.8 1.8 0 0 0 1.8 1.8h12.4a1.8 1.8 0 0 0 1.8-1.8v-4"/>',
+  abo:'<path d="M19.4 9a7.8 7.8 0 0 0-13.2-2L4.1 9m.1-4v4H8m-3.4 6a7.8 7.8 0 0 0 13.2 2l2.1-2m-.1 4v-4H16"/>',
+  offen:'<circle cx="12" cy="12" r="8.2" stroke-dasharray="2.4 2.4"/><path d="M9.3 12h5.4"/>'
+};
+function mediumKind(system,format) {
+  if (format==='Digital') return ['digital','Digital · Download'];
+  if (format==='Abo') return ['abo','Abo'];
+  if (format!=='Physisch') return ['offen','Format offen'];
+  if (/^(?:PSP|PlayStation Portable)\b/i.test(system)) return ['umd','Physisch · UMD'];
+  if (/\b(?:Vita|Switch|Game\s?Boy|Nintendo (?:3DS|DS|64|NES|SNES)|Super Nintendo|Famicom|Mega Drive|Genesis|Game Gear|Atari|Neo Geo|WonderSwan)\b/i.test(system)) return ['cart','Physisch · Cartridge'];
+  if (/\b(?:PlayStation|PS[1-5]|Xbox|Wii|Wii U|GameCube|Dreamcast|Saturn|Sega CD|PC)\b/i.test(system)) return ['disc','Physisch · Disc'];
+  return ['box','Physisch'];
+}
+function paintMedium(icon,system,format) {
+  const [kind,label]=mediumKind(system,format);
+  icon.setAttribute('data-medium',kind);
+  icon.setAttribute('aria-label',label);
+  icon.title=label;
+  icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+mediumSilhouettes[kind]+'</svg>';
+}
+function mediaBadge(title,system,format,wishEntry=null) {
+  const icon=document.createElement('span');
+  icon.className='media-icon';
+  icon.setAttribute('role','img');
+  paintMedium(icon,system,format);
+  if (!wishEntry) return icon;
+  const wrapper=document.createElement('span');
+  wrapper.className='media-icon media-icon--editable';
+  const picture=document.createElement('span');
+  picture.setAttribute('aria-hidden','true');
+  picture.append(icon);
+  icon.style.marginInlineStart='0';
+  icon.style.verticalAlign='baseline';
+  const select=document.createElement('select');
+  select.setAttribute('aria-label','Wunschformat für '+title);
+  options(select,[['','Format offen'],...accessChoices.map(v=>[v,v])]);
+  select.value=format || '';
+  const update=() => {
+    paintMedium(icon,system,select.value);
+    wrapper.setAttribute('data-medium',mediumKind(system,select.value)[0]);
+    wrapper.title=mediumKind(system,select.value)[1]+' · Wunschformat wählen';
+  };
+  select.addEventListener('change',()=>{
+    if (select.value!=='' && !accessChoices.includes(select.value)) return;
+    wishEntry[2]=select.value;
+    update();
+    saveCsv();
+  });
+  update();
+  wrapper.append(picture,select);
+  return wrapper;
+}
+function addGameLabel(item,title,system,format,wishEntry=null) {
   const name = document.createElement('span');
   name.textContent = displayTitle(title);
+  name.append(mediaBadge(title,system,format,wishEntry));
   if (system) {
     const platformLabel = document.createElement('small');
     platformLabel.textContent = system;
@@ -912,7 +977,7 @@ function renderShortlist(id, items, empty) {
   }
   for (const game of items) {
     const item = document.createElement('li');
-    addGameLabel(item,game.title,game.system);
+    addGameLabel(item,game.title,game.system,accessOf(game));
     if (id === 'currently-playing') {
       const actions = playingActions(game,item);
       actions.append(collectionRemoveButton(game,item));
@@ -984,10 +1049,11 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
   function render() {
     if (!list) return;
     list.replaceChildren();
-    for (const [index,[title,system]] of entries.entries()) {
+    for (const [index,entry] of entries.entries()) {
+      const [title,system,format]=entry;
       if (!isVisibleSystem(system)) continue;
       const item = document.createElement('li');
-      addGameLabel(item,title,system);
+      addGameLabel(item,title,system,format,entry);
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.textContent = '×';
@@ -1342,6 +1408,8 @@ function renderGames() {
       row.className = 'row';
       const title = document.createElement('span');
       title.textContent = displayTitle(game.title);
+      const medium = mediaBadge(game.title,game.system,accessOf(game));
+      title.append(medium);
       if (game.manual) {
         const badge = document.createElement('small');
         badge.className = 'manual-badge';
@@ -1364,6 +1432,8 @@ function renderGames() {
         if (!accessChoices.includes(selector.value)) return;
         const restore = snapshotGame(game);
         setAccess(game,selector.value);
+        paintMedium(medium,game.system,selector.value);
+        renderDashboard();
         saveCsv();
         showPlayingFeedback(game.title + ' · Besitzart geändert.',restore);
         if (statsResultOnly && !isOwned(game)) { renderGames(); statusFilter.focus(); }
