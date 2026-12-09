@@ -39,6 +39,9 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .desk-list li:last-child{border-bottom:0}
 .now-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .now-actions button{min-height:44px;font-size:.81rem;padding:6px 10px}
+.now-actions .now-secondary{inline-size:6.25rem}
+.game-access{display:flex;align-items:center;gap:.45rem;margin-top:.4rem;color:var(--muted);font-size:.77rem}
+.game-access select{max-width:100%;padding:.28rem .4rem;font-size:.77rem;min-height:32px}
 .now-actions .now-finished{border-color:#327a52;color:#80f0a2;background:#163529}
 .now-actions .now-abandoned{border-color:#784650;color:#ffb5bd;background:#351f2a}
 .now-result-badge{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.35rem .65rem;border:1px solid currentColor;border-radius:10px;font-size:.81rem;font-weight:750;color:var(--now-color);background:var(--panel)}
@@ -126,6 +129,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <form id="playing-form" class="wish-form">
 <label>Spiel<input name="title" required maxlength="120"></label>
 <label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
+<label>Besitzart<select id="playing-access" name="access" required><option value="">Auswählen</option><option>Digital</option><option>Physisch</option><option>Abo</option></select></label>
 <button>Hinzufügen</button>
 </form>
 <p id="playing-feedback" role="status" hidden></p>
@@ -165,7 +169,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <div id="groups"></div>
 </section>
 <section id="statistics" aria-labelledby="stats-title" hidden>
-<div class="intro"><h1 id="stats-title">Statistik</h1><p>Deine Sammlung nach Spielstatus. Tippe auf einen Status, um die Spiele zu sehen.</p></div>
+<div class="intro"><h1 id="stats-title">Statistik</h1><p>Gekaufte Spiele nach Spielstatus: physisch und digital. Abo-Spiele und nicht zugeordnete Titel zählen nicht.</p></div>
 <div class="summary"><div class="ring" id="ring" aria-hidden="true"></div><div><p class="disc-total" id="total"></p><div class="legend" id="legend"></div></div></div>
 <p class="note">Die Pile of Shame zählt alle Spiele mit dem Status „Nicht angefangen“.</p>
 <h2 class="chart-heading">Final Fantasy</h2>
@@ -199,6 +203,11 @@ const wishlist = [];
 const extraPlaying = [];
 const stateOf = game => game.manual ? (game.manual[2] || 'playing') : (states.find(state => state.id === progress[game.id])?.id || 'unplayed');
 const asManualGame = entry => ({title:entry[0],system:entry[1],manual:entry});
+const accessChoices = ['Digital','Physisch','Abo'];
+const accessOf = game => game.manual ? (game.manual[3] || 'Offen') : game.access;
+const isOwned = game => ['Digital','Physisch'].includes(accessOf(game));
+const listedGames = () => [...visibleGames,...extraPlaying.map(asManualGame).filter(game => isVisibleSystem(game.system))];
+function setAccess(game,access) { if (game.manual) game.manual[3] = access; else game.access = access; }
 function setGameState(game,state) {
   if (game.manual) game.manual[2] = state;
   else {
@@ -228,11 +237,11 @@ function csvField(value) {
 const encodeField = value => /^\s*[=+\-@']/.test(value) ? "'" + value : value;
 const decodeField = value => /^'\s*[=+\-@']/.test(value) ? value.slice(1) : value;
 const gameId = (system,title) => JSON.stringify([system,title]);
-const csvHeader = ['Plattform','Titel','Spielstatus','Geplant','Listentyp'];
+const csvHeader = ['Plattform','Titel','Spielstatus','Geplant','Listentyp','Besitzart'];
 function csvText() {
-  const rows = games.map(g => [encodeField(g.system),encodeField(g.title),states.find(s => s.id === stateOf(g)).label,planned.has(g.id) ? 'Ja' : 'Nein','Sammlung']);
-  for (const entry of extraPlaying) rows.push([encodeField(entry[1]),encodeField(entry[0]),states.find(s => s.id === stateOf(asManualGame(entry))).label,'Nein','Manuell']);
-  for (const [title,system] of wishlist) rows.push([encodeField(system),encodeField(title),'Nicht angefangen','Nein','Wunschliste']);
+  const rows = games.map(g => [encodeField(g.system),encodeField(g.title),states.find(s => s.id === stateOf(g)).label,planned.has(g.id) ? 'Ja' : 'Nein','Sammlung',accessOf(g)]);
+  for (const entry of extraPlaying) rows.push([encodeField(entry[1]),encodeField(entry[0]),states.find(s => s.id === stateOf(asManualGame(entry))).label,'Nein','Manuell',accessOf(asManualGame(entry))]);
+  for (const [title,system] of wishlist) rows.push([encodeField(system),encodeField(title),'Nicht angefangen','Nein','Wunschliste','']);
   return '\uFEFF' + [csvHeader,...rows].map(r => r.map(csvField).join(';')).join('\r\n') + '\r\n';
 }
 function parseCsvRows(text, delimiter) {
@@ -262,13 +271,13 @@ function readCsv(contents) {
   const parsed = parseCsvRows(contents,delimiter);
   if (!parsed?.length) return null;
   const [header,...rows] = parsed;
-  if (header.length < 2 || header.length > 5 || header.some((name,i) => name.trim() !== csvHeader[i])) return null;
+  if (header.length < 2 || header.length > 6 || header.some((name,i) => name.trim() !== csvHeader[i])) return null;
   const labels = new Map(states.map(s => [s.label,s.id]));
   labels.set('In Arbeit','playing');
   const owned = [], manual = [], wishes = [], seen = new Set();
   for (const row of rows) {
     if (row.length !== header.length) return null;
-    const [platformName,titleField,status,plan,type='Sammlung'] = row;
+    const [platformName,titleField,status,plan,type='Sammlung',accessField] = row;
     const platformValue = decodeField(platformName).trim();
     const system = legacyXbox.includes(platformValue) ? xboxSystem : platformValue;
     const title = decodeField(titleField);
@@ -276,13 +285,15 @@ function readCsv(contents) {
     if (header.length >= 3 && !labels.has(status)) return null;
     if (header.length >= 4 && !['Ja','Nein'].includes(plan)) return null;
     if (type !== 'Sammlung' && (plan !== 'Nein' || (type === 'Wunschliste' && labels.get(status) !== 'unplayed'))) return null;
+    const access = header.length === 6 ? accessField : type === 'Sammlung' ? 'Physisch' : type === 'Manuell' ? 'Offen' : '';
+    if (type === 'Wunschliste' ? access !== '' : ![...accessChoices,'Offen'].includes(access)) return null;
     const id = gameId(system,title);
     const unique = JSON.stringify([type,type === 'Sammlung' ? id : manualTitleKey(title,system)]);
     if (seen.has(unique)) return null;
     seen.add(unique);
-    if (type === 'Manuell') manual.push([title,system,labels.get(status)]);
+    if (type === 'Manuell') manual.push([title,system,labels.get(status),access]);
     else if (type === 'Wunschliste') wishes.push([title,system]);
-    else owned.push({id,system,title,status:labels.get(status) || 'unplayed',plan:plan === 'Ja'});
+    else owned.push({id,system,title,status:labels.get(status) || 'unplayed',plan:plan === 'Ja',access});
   }
   return {owned,manual,wishes,hasPlans:header.length >= 4,hasLists:header.length >= 5};
 }
@@ -297,8 +308,8 @@ function loadCsvData(data, name, handle, diskText) {
   planned.clear();
   games.length = 0;
   visibleGames.length = 0;
-  for (const {id,system,title,status,plan} of data.owned) {
-    const game = {id,system,title};
+  for (const {id,system,title,status,plan,access} of data.owned) {
+    const game = {id,system,title,access};
     games.push(game);
     if (isVisibleSystem(system)) visibleGames.push(game);
     progress[id] = status;
@@ -318,6 +329,7 @@ function loadCsvData(data, name, handle, diskText) {
   }
   search.value = '';
   statusFilter.value = '';
+  statsResultOnly = false;
   byId('subtitle').textContent = visibleGames.length + ' Einträge auf ' + visiblePlatforms.length + ' Plattformen';
   spinGeneration++;
   active = false;
@@ -532,6 +544,7 @@ function renderShortlist(id, items, empty) {
     button.addEventListener('click', () => showGame(game));
     if (id === 'currently-playing') {
       const actions = playingActions(game,item);
+      button.className = 'now-secondary';
       actions.append(button);
       item.append(actions);
     } else item.append(button);
@@ -573,6 +586,8 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
         (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? form.elements.title).focus();
       });
       if (manual) {
+        remove.textContent = 'Entfernen';
+        remove.className = 'now-secondary';
         remove.title = 'Manuellen Eintrag löschen';
         const actions = playingActions(asManualGame(entry),item);
         actions.append(remove);
@@ -586,22 +601,28 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
     const title = form.elements.title.value.trim();
     const system = form.elements.platform.value;
     if (!title || (form.elements.platform.required && !system)) return;
-    if (entries.some(([name,device]) => manualTitleKey(name,device) === manualTitleKey(title,system))) {
+    const key = manualTitleKey(title,system);
+    const duplicate = entries.find(([name,device]) => manualTitleKey(name,device) === key);
+    if (!manual && duplicate) {
       showFeedback('Dieses Spiel steht bereits auf der Liste.');
       return;
     }
+    const access = manual ? form.elements.access.value : '';
+    if (manual && !accessChoices.includes(access)) return;
     if (manual) {
-      const existing = games.find(game => manualTitleKey(game.title,game.system) === manualTitleKey(title,system));
+      const existing = duplicate ? asManualGame(duplicate) : games.find(game => manualTitleKey(game.title,game.system) === key);
       if (existing) {
+        setAccess(existing,access);
         setGameState(existing,'playing');
         showFeedback(title + ' wird jetzt gespielt.');
         form.reset();
+        render();
         renderDashboard();
         renderGames();
         return;
       }
     }
-    entries.push(manual ? [title,system,'playing'] : [title,system]);
+    entries.push(manual ? [title,system,'playing',access] : [title,system]);
     showFeedback(title + ' hinzugefügt.');
     form.reset();
     render();
@@ -728,15 +749,15 @@ options(statusFilter, states.map(state => [state.id,state.label]));
 function renderGames() {
   byId('clear-search').hidden = !search.value;
   const terms = searchText(search.value).split(' ').filter(Boolean);
-  const allListed = [...visibleGames,...extraPlaying.map(asManualGame).filter(game => isVisibleSystem(game.system))];
-  const matches = allListed.filter(game =>
+  const matches = listedGames().filter(game =>
+    (!statsResultOnly || isOwned(game)) &&
     (!platform.value || game.system === platform.value) &&
     (!statusFilter.value || stateOf(game) === statusFilter.value) &&
     terms.every(term => term.length === 1
       ? searchText(game.title).split(' ').includes(term)
       : searchText(game.title).includes(term))
   );
-  byId('results').textContent = matches.length === 1 ? '1 Eintrag' : matches.length + ' Einträge';
+  byId('results').textContent = (matches.length === 1 ? '1 Eintrag' : matches.length + ' Einträge') + (statsResultOnly ? ' · Nur gekaufte Spiele' : '');
   groups.replaceChildren();
   if (!matches.length) {
     groups.textContent = 'Keine Spiele für diese Auswahl gefunden.';
@@ -763,6 +784,27 @@ function renderGames() {
         badge.textContent = 'Manuell';
         title.append(badge);
       }
+      const ownership = document.createElement('label');
+      ownership.className = 'game-access';
+      const selector = document.createElement('select');
+      selector.setAttribute('aria-label','Besitzart für ' + game.title + ' auf ' + system);
+      const syncOptions = () => {
+        selector.replaceChildren();
+        const value = accessOf(game);
+        if (value === 'Offen') selector.add(new Option('Nicht zugeordnet','Offen'));
+        options(selector,accessChoices.map(label => [label,label]));
+        selector.value = value;
+      };
+      syncOptions();
+      selector.addEventListener('change', () => {
+        if (!accessChoices.includes(selector.value)) return;
+        setAccess(game,selector.value);
+        saveCsv();
+        if (statsResultOnly && !isOwned(game)) { renderGames(); statusFilter.focus(); }
+        else syncOptions();
+      });
+      ownership.append('Besitzart',selector);
+      title.append(ownership);
       const buttons = document.createElement('div');
       buttons.className = 'status-buttons';
       buttons.setAttribute('role','group');
@@ -812,7 +854,9 @@ function renderGames() {
   }
 }
 
-function collectionFilter(system, status) {
+let statsResultOnly = false;
+function collectionFilter(system, status, ownedOnly = false) {
+  statsResultOnly = ownedOnly;
   search.value = '';
   platform.value = system;
   statusFilter.value = status;
@@ -940,10 +984,10 @@ function finalFantasyTitles(title) {
     .replace(/\s+[-–—]\s+Special Edition$/i,'');
   return [/^Final Fantasy$/i.test(name) ? 'Final Fantasy I' : name];
 }
-function finalFantasyProgress() {
+function finalFantasyProgress(statGames) {
   const statusesByTitle = new Map();
   const plannedTitles = new Set();
-  for (const game of visibleGames) {
+  for (const game of statGames) {
     for (const title of finalFantasyTitles(game.title)) {
       if (!statusesByTitle.has(title)) statusesByTitle.set(title,new Set());
       statusesByTitle.get(title).add(stateOf(game));
@@ -957,13 +1001,14 @@ function finalFantasyProgress() {
 }
 
 function renderStats() {
+  const statGames = listedGames().filter(isOwned);
   makeDiscMarks(byId('ring'));
-  drawChart({ring:byId('ring'),total:byId('total'),legend:byId('legend')}, visibleGames.map(stateOf),
-    status => collectionFilter('',status));
+  drawChart({ring:byId('ring'),total:byId('total'),legend:byId('legend')}, statGames.map(stateOf),
+    status => collectionFilter('',status,true));
 
   const ffChart = byId('ff-chart');
   ffChart.replaceChildren();
-  const ffGames = finalFantasyProgress();
+  const ffGames = finalFantasyProgress(statGames);
   const chart = chartElements(ffChart,'Final Fantasy');
   const details = document.createElement('details');
   details.className = 'ff-list';
@@ -1008,15 +1053,15 @@ function renderStats() {
 
   const platformCharts = byId('platform-charts');
   platformCharts.replaceChildren();
-  for (const system of visiblePlatforms) {
+  for (const system of new Set(statGames.map(game => game.system))) {
     const card = document.createElement('section');
     card.className = 'platform-chart';
     const heading = document.createElement('h3');
     heading.textContent = system;
     card.append(heading);
     const chart = chartElements(card,system);
-    drawChart(chart, games.filter(game => game.system === system).map(stateOf),
-      status => collectionFilter(system,status));
+    drawChart(chart, statGames.filter(game => game.system === system).map(stateOf),
+      status => collectionFilter(system,status,true));
     platformCharts.append(card);
   }
 }
@@ -1031,15 +1076,16 @@ function showView() {
   if (statistics) renderStats();
   else renderGames();
 }
-search.addEventListener('input',renderGames);
+const renderUnrestrictedGames = () => { statsResultOnly = false; renderGames(); };
+search.addEventListener('input',renderUnrestrictedGames);
 byId('clear-search').addEventListener('click', () => {
   search.value = '';
-  renderGames();
+  renderUnrestrictedGames();
   search.focus();
 });
-platform.addEventListener('change',renderGames);
-statusFilter.addEventListener('change',renderGames);
-byId('collection-tab').addEventListener('click',() => { location.hash = 'spiele'; });
+platform.addEventListener('change',renderUnrestrictedGames);
+statusFilter.addEventListener('change',renderUnrestrictedGames);
+byId('collection-tab').addEventListener('click',() => { statsResultOnly = false; location.hash = 'spiele'; showView(); });
 byId('stats-tab').addEventListener('click',() => { location.hash = 'statistik'; });
 window.addEventListener('hashchange',showView);
 showView();
