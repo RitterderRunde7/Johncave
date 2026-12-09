@@ -53,7 +53,11 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .trash-ghost{position:fixed;z-index:1000;margin:0;padding:0;pointer-events:none;transform-origin:50% 50%}
 .trash-ghost li{height:100%;margin:0;overflow:hidden}
 .trash-space{width:44px;height:44px;display:inline-block;flex:none}
-.trash-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.playing-feedback{display:flex;align-items:center;justify-content:space-between;gap:.65rem;min-height:44px;margin-top:.4rem;font-size:.86rem;color:var(--muted)}
+.playing-feedback span{overflow-wrap:anywhere}
+.playing-feedback .playing-undo{flex:none;display:inline-flex;align-items:center;gap:.33rem;min-height:44px;padding:.3rem .6rem;color:#ff9eab;background:#341d29;border-color:#914858;font-size:.78rem}
+.playing-feedback .playing-undo:hover{background:#562838;border-color:#cf697c}
+.playing-undo span{font-size:1.04rem;line-height:1}
 @media(prefers-reduced-motion:reduce){.trash-lid{transition:none}.trash-bite svg{animation:none}}
 .game-access{display:flex;align-items:center;gap:.45rem;margin-top:.4rem;color:var(--muted);font-size:.77rem}
 .game-access select{max-width:100%;padding:.28rem .4rem;font-size:.77rem;min-height:32px}
@@ -148,8 +152,10 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <label>Besitzart<select id="playing-access" name="access" required><option value="">Auswählen</option><option>Digital</option><option>Physisch</option><option>Abo</option></select></label>
 <button>Hinzufügen</button>
 </form>
-<p id="playing-feedback" role="status" hidden></p>
-<p id="trash-announcement" class="trash-announcement" role="status"></p>
+<div id="playing-feedback" class="playing-feedback" hidden>
+<span id="playing-feedback-text" role="status"></span>
+<button id="playing-undo" type="button" class="playing-undo" hidden><span aria-hidden="true">↶</span> Rückgängig</button>
+</div>
 </section>
 <section class="desk-card" aria-labelledby="wish-title">
 <h2 id="wish-title">Wunschliste</h2>
@@ -248,6 +254,8 @@ let dirty = false;
 let loadingCsv = false;
 const resolvingRows = new Set();
 const trashRows = new Set();
+const cancelTrashAnimations = new Map();
+let undoPlayingAction = null;
 
 function csvField(value) {
   return /[;"\r\n]/.test(value) ? '"' + value.replaceAll('"','""') + '"' : value;
@@ -318,6 +326,9 @@ function readCsv(contents) {
 function loadCsvData(data, name, handle, diskText) {
   resolvingRows.clear();
   trashRows.clear();
+  for (const cancel of cancelTrashAnimations.values()) cancel();
+  cancelTrashAnimations.clear();
+  showPlayingFeedback('');
   csvFile = handle;
   csvName = name;
   lastDiskText = diskText.replace(/^\uFEFF/,'');
@@ -499,16 +510,49 @@ function showGame(game) {
   renderGames();
   search.focus();
 }
+function showPlayingFeedback(message,undo=null) {
+  undoPlayingAction = undo;
+  byId('playing-feedback-text').textContent = message;
+  byId('playing-feedback').hidden = !message;
+  byId('playing-undo').hidden = !undo;
+}
+function refreshPlayingLists() {
+  renderManualGames();
+  renderDashboard();
+  renderGames();
+}
+function snapshotGame(game) {
+  const state = stateOf(game);
+  const access = accessOf(game);
+  const queued = !game.manual && planned.has(game.id);
+  return () => {
+    setAccess(game,access);
+    if (game.manual) game.manual[2] = state;
+    else {
+      progress[game.id] = state;
+      if (queued) planned.add(game.id); else planned.delete(game.id);
+    }
+  };
+}
+byId('playing-undo').addEventListener('click',() => {
+  const undo = undoPlayingAction;
+  if (!undo) return;
+  undoPlayingAction = null;
+  undo();
+  saveCsv();
+  refreshPlayingLists();
+  showPlayingFeedback('Änderung rückgängig gemacht.');
+});
 function playTrashAnimation(row,button,finish) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced || typeof row.animate !== 'function') {
     button.classList.add('trash-open');
-    setTimeout(finish,230);
-    return;
+    const timer = setTimeout(finish,230);
+    return () => clearTimeout(timer);
   }
   const bounds = row.getBoundingClientRect();
   const target = button.getBoundingClientRect();
-  if (!bounds.width || !bounds.height) { finish(); return; }
+  if (!bounds.width || !bounds.height) { const timer = setTimeout(finish,0); return () => clearTimeout(timer); }
   const ghost = document.createElement('ul');
   ghost.className = 'desk-list trash-ghost';
   ghost.setAttribute('aria-hidden','true');
@@ -522,25 +566,32 @@ function playTrashAnimation(row,button,finish) {
   button.classList.add('trash-open');
   const dx = target.left + target.width / 2 - (bounds.left + bounds.width / 2);
   const dy = target.top + target.height / 2 + 3 - (bounds.top + bounds.height / 2);
-  let done = false;
+  let done = false, finishTimer, fallbackTimer, flight;
   function close() {
     if (done) return;
     done = true;
     ghost.remove();
     button.classList.remove('trash-open');
     button.classList.add('trash-bite');
-    setTimeout(finish,175);
+    finishTimer = setTimeout(finish,175);
   }
   try {
-    const flight = ghost.animate([
+    flight = ghost.animate([
       {transform:'translate(0,0) scale(1)',opacity:1,offset:0},
       {transform:'translate(0,-2px) scale(1.012,.98)',opacity:1,offset:.10},
       {transform:'translate('+dx*.69+'px,'+(dy*.69-16)+'px) scale(.34,.50) rotate(-5deg)',opacity:1,offset:.56},
       {transform:'translate('+dx+'px,'+dy+'px) scale(.015,.09) rotate(4deg)',opacity:0,offset:1}
     ],{duration:570,delay:150,easing:'cubic-bezier(.36,.03,.44,1)',fill:'forwards'});
     flight.finished.then(close,close);
-    setTimeout(close,840);
+    fallbackTimer = setTimeout(close,840);
   } catch { close(); }
+  return () => {
+    done = true;
+    clearTimeout(finishTimer);
+    clearTimeout(fallbackTimer);
+    flight?.cancel();
+    ghost.remove();
+  };
 }
 function collectionRemoveButton(game,playingRow=null) {
   const button = document.createElement('button');
@@ -554,38 +605,41 @@ function collectionRemoveButton(game,playingRow=null) {
   button.addEventListener('click', () => {
     const source = game.manual ? extraPlaying : games;
     const index = game.manual ? source.indexOf(game.manual) : source.findIndex(item => item.id === game.id);
-    if (index < 0 || !window.confirm('„' + game.title + '“ (' + game.system + ') aus der Sammlung und dem Archiv entfernen? Der Spielstand dieses Eintrags wird ebenfalls entfernt.')) return;
+    if (index < 0 || (!playingRow && !window.confirm('„' + game.title + '“ (' + game.system + ') aus der Sammlung und dem Archiv entfernen? Der Spielstand dieses Eintrags wird ebenfalls entfernt.'))) return;
+    const restore = snapshotGame(game);
+    const visibleIndex = game.manual ? -1 : visibleGames.findIndex(item => item.id === game.id);
     if (playingRow) {
       trashRows.add(playingRow);
       for (const control of playingRow.querySelectorAll('button')) control.disabled = true;
     }
     source.splice(index,1);
     if (!game.manual) {
-      const shown = visibleGames.findIndex(item => item.id === game.id);
-      if (shown >= 0) visibleGames.splice(shown,1);
+      if (visibleIndex >= 0) visibleGames.splice(visibleIndex,1);
       delete progress[game.id];
       planned.delete(game.id);
     }
     saveCsv();
-    const refresh = () => {
-      renderManualGames();
-      renderDashboard();
-      renderGames();
-    };
+    showPlayingFeedback(game.title + ' entfernt.',() => {
+      if (playingRow) {
+        trashRows.delete(playingRow);
+        cancelTrashAnimations.get(playingRow)?.();
+        cancelTrashAnimations.delete(playingRow);
+      }
+      source.splice(index,0,game.manual || game);
+      if (visibleIndex >= 0) visibleGames.splice(visibleIndex,0,game);
+      restore();
+    });
     if (playingRow) {
-      const announcer = byId('trash-announcement');
-      announcer.textContent = game.title + ' aus der Sammlung entfernt.';
-      playTrashAnimation(playingRow,button,() => {
+      const cancel = playTrashAnimation(playingRow,button,() => {
+        cancelTrashAnimations.delete(playingRow);
         if (!trashRows.delete(playingRow)) return;
         playingRow.remove();
-        if (!trashRows.size) refresh();
+        if (!trashRows.size) refreshPlayingLists();
         if (document.activeElement === document.body || document.activeElement === button) byId('playing-title').focus({preventScroll:true});
       });
+      cancelTrashAnimations.set(playingRow,cancel);
     } else {
-      refresh();
-      const feedback = byId('playing-feedback');
-      feedback.hidden = false;
-      feedback.textContent = game.title + ' aus der Sammlung entfernt.';
+      refreshPlayingLists();
       byId('results').focus({preventScroll:true});
     }
   });
@@ -604,11 +658,13 @@ function playingActions(game,row) {
       if (resolvingRows.has(row)) return;
       resolvingRows.add(row);
       const hadFocus = row.contains(document.activeElement);
+      const restore = snapshotGame(game);
       setGameState(game,state);
       renderGames();
-      const feedback = byId('playing-feedback');
-      feedback.hidden = false;
-      feedback.textContent = game.title + (state === 'finished' ? ' als durchgespielt markiert.' : ' als abgebrochen markiert.');
+      showPlayingFeedback(game.title + (state === 'finished' ? ' durchgespielt.' : ' abgebrochen.'),() => {
+        resolvingRows.delete(row);
+        restore();
+      });
       const badge = document.createElement('span');
       badge.className = 'now-result-badge';
       const icon = document.createElement('span');
@@ -727,10 +783,11 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
     if (manual) {
       const existing = duplicate ? asManualGame(duplicate) : games.find(game => manualTitleKey(game.title,game.system) === key);
       if (existing) {
+        const restore = snapshotGame(existing);
         setAccess(existing,access);
         const nextStatus = selectedStatus ? gameStatus : stateOf(existing);
         setGameState(existing,nextStatus);
-        showFeedback(title + ' aktualisiert.');
+        showPlayingFeedback(title + ' aktualisiert.',restore);
         form.reset();
         render();
         renderDashboard();
@@ -738,8 +795,13 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
         return;
       }
     }
-    entries.push(manual ? [title,system,gameStatus,access] : [title,system]);
-    showFeedback(title + ' hinzugefügt' + (manual && selectedStatus ? ' · ' + chosen.label : '.'));
+    const entry = manual ? [title,system,gameStatus,access] : [title,system];
+    entries.push(entry);
+    if (manual) showPlayingFeedback(title + ' hinzugefügt.',() => {
+      const index = entries.indexOf(entry);
+      if (index >= 0) entries.splice(index,1);
+    });
+    else showFeedback(title + ' hinzugefügt.');
     form.reset();
     render();
     onChange?.();
@@ -917,8 +979,10 @@ function renderGames() {
       syncOptions();
       selector.addEventListener('change', () => {
         if (!accessChoices.includes(selector.value)) return;
+        const restore = snapshotGame(game);
         setAccess(game,selector.value);
         saveCsv();
+        showPlayingFeedback(game.title + ' · Besitzart geändert.',restore);
         if (statsResultOnly && !isOwned(game)) { renderGames(); statusFilter.focus(); }
         else syncOptions();
       });
@@ -938,7 +1002,9 @@ function renderGames() {
         button.setAttribute('aria-pressed',String(state.id === stateOf(game)));
         button.addEventListener('click', () => {
           const next = stateOf(game) === state.id ? 'unplayed' : state.id;
+          const restore = snapshotGame(game);
           setGameState(game,next);
+          showPlayingFeedback(game.title + (next === 'unplayed' ? ' zurückgesetzt.' : ' · ' + state.label),restore);
           labelStatus();
           renderManualGames();
           renderDashboard();
@@ -961,8 +1027,10 @@ function renderGames() {
       plan.textContent = 'Als Nächstes';
       plan.setAttribute('aria-pressed',String(planned.has(game.id)));
       plan.addEventListener('click', () => {
+        const restore = snapshotGame(game);
         if (planned.has(game.id)) planned.delete(game.id);
         else planned.add(game.id);
+        showPlayingFeedback(game.title + (planned.has(game.id) ? ' vorgemerkt.' : ' · Vormerkung entfernt.'),restore);
         plan.setAttribute('aria-pressed',String(planned.has(game.id)));
         saveCsv();
         renderDashboard();
