@@ -93,13 +93,34 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .disc-total{font-weight:750;margin:0 0 8px;color:var(--text)}
 .ff-list{background:#121923}
 .ff-list li small{margin-left:8px;color:var(--muted)}
-.roulette{display:grid;grid-template-columns:minmax(108px,200px) 1fr;gap:clamp(14px,3vw,26px);align-items:center}
+.roulette{display:grid;grid-template-columns:minmax(130px,250px) 1fr;gap:clamp(16px,4vw,36px);align-items:center}
 .roulette-controls{min-width:0}
 .roulette-controls button{margin-top:8px}
-.wheel-frame{position:relative;margin:10px 4px}
-.wheel-frame::before{content:"";position:absolute;z-index:2;top:-7px;left:calc(50% - 8px);border:8px solid transparent;border-top:13px solid #edffbf}
-.wheel{touch-action:none;user-select:none;cursor:grab;width:100%;aspect-ratio:1;border-radius:50%;border:5px double #c2ccdf;background:radial-gradient(circle,#121722 0 10%,#b4d7e5 11% 13%,transparent 14%),repeating-conic-gradient(from -15deg,#427f86 0deg 29deg,#d9e8fc 29deg 30deg,#495882 30deg 59deg,#d9e8fc 59deg 60deg);box-shadow:0 8px 26px #0f141f}
+.wheel-frame{position:relative;margin:16px 8px;isolation:isolate;aspect-ratio:1;border-radius:50%;background:#10141e;box-shadow:0 10px 24px #080a0f,0 0 0 1px #66547e;container-type:inline-size}
+.wheel-frame::before{content:"";position:absolute;inset:-4%;z-index:-1;border-radius:50%;background:conic-gradient(#846cdc,#60cab2,#f4c27a,#a664cf,#846cdc);opacity:.28;filter:blur(11px);transition:opacity .4s}
+.wheel-frame.is-spinning::before{opacity:.65}
+.wheel{position:absolute;inset:8%;touch-action:none;user-select:none;cursor:grab;box-sizing:border-box;border-radius:50%;border:1px solid #e6c38a;background:repeating-conic-gradient(from -15deg,#ad3f61 0deg 29deg,#f9d79c 29deg 30deg,#4369b9 30deg 59deg,#f9d79c 59deg 60deg,#087b70 60deg 89deg,#f9d79c 89deg 90deg,#9b602d 90deg 119deg,#f9d79c 119deg 120deg);box-shadow:inset 0 0 0 4px #191826,inset 0 0 24px #0f141f,0 0 0 4px #665277}
+.wheel::after{content:"";position:absolute;inset:12%;border:1px dashed #ffe3b77d;border-radius:50%;pointer-events:none}
 .wheel:active{cursor:grabbing}
+.wheel-pin,.wheel-lamp,.wheel-inlay{position:absolute;left:var(--peg-x);top:var(--peg-y);transform:translate(-50%,-50%);pointer-events:none}
+.wheel-pin{width:3.3cqw;height:3.3cqw;min-width:4px;min-height:4px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff5ce,#d9ac67 48%,#74503b 83%);box-shadow:0 1px 2px #18121d;z-index:2}
+.wheel-inlay{color:#fff1b8;font-size:6.5cqw;opacity:.76;text-shadow:0 1px #211b2b}
+.wheel-lamps{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.wheel-lamp{width:2.1cqw;height:2.1cqw;min-width:3px;min-height:3px;border-radius:50%;background:#ecc07a;box-shadow:0 0 4px #ffc47589;opacity:.67}
+.is-spinning .wheel-lamp{animation:wheelLight 760ms var(--peg-delay) infinite alternate}
+@keyframes wheelLight{0%,30%{opacity:.35}100%{opacity:1;box-shadow:0 0 8px 2px #ffbd77a0}}
+.wheel-hub{position:absolute;left:50%;top:50%;z-index:3;display:grid;place-items:center;transform:translate(-50%,-50%);width:20%;aspect-ratio:1;border:2px solid #ddbd7b;border-radius:50%;background:radial-gradient(circle at 32% 28%,#534172,#181825 72%);box-shadow:0 2px 6px #10121a,inset 0 0 0 3px #241e31;color:#fce0a2;font-size:9cqw;pointer-events:none}
+.is-spinning .wheel-hub{animation:wheelHub 900ms ease-in-out infinite alternate}
+@keyframes wheelHub{to{color:#fff4d1;box-shadow:0 0 12px #ecad69a0,inset 0 0 0 3px #785a74}}
+.wheel-pointer{position:absolute;z-index:5;top:-3%;left:44.5%;width:11%;height:17%;pointer-events:none;transform-origin:50% 12%;filter:drop-shadow(0 2px 2px #160c17)}
+.wheel-pointer svg{display:block;width:100%;height:100%;overflow:visible}
+.roulette-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.roulette-actions #spin{border-color:#ad8053;color:#ffe4ad;background:linear-gradient(145deg,#633c55,#322849)}
+.roulette-actions #wheel-sound{font-size:.77rem;color:var(--muted);background:var(--panel)}
+.roulette-result-label{display:block;margin-bottom:.3rem;color:#ffe2a2;font-size:1.04rem}
+.roulette-hit .roulette-result-label{animation:wheelWin 440ms cubic-bezier(.2,.8,.36,1) both}
+@keyframes wheelWin{from{opacity:0;transform:translateY(7px) scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.is-spinning .wheel-lamp,.is-spinning .wheel-hub,.roulette-hit .roulette-result-label{animation:none}}
 @media(max-width:420px){.status-buttons button.plan-button{margin-inline-start:0}.roulette{grid-template-columns:1fr}.wheel-frame{width:min(55%,190px);margin:10px auto}.wish-form label{flex:1 1 155px}}
 
 .search-control{display:grid;min-width:0;gap:4px}
@@ -181,10 +202,14 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <section class="desk-card" aria-labelledby="planned-title"><h2 id="planned-title">Als Nächstes</h2><ul id="planned-games" class="desk-list"></ul></section>
 </div>
 <section class="desk-card roulette" aria-labelledby="roulette-title">
-<div class="wheel-frame"><div id="wheel" class="wheel" aria-hidden="true"></div></div>
+<div id="wheel-frame" class="wheel-frame">
+<div id="wheel" class="wheel" aria-hidden="true"></div><div id="wheel-lamps" class="wheel-lamps" aria-hidden="true"></div>
+<span class="wheel-hub" aria-hidden="true">✦</span>
+<div id="wheel-pointer" class="wheel-pointer" aria-hidden="true"><svg viewBox="0 0 30 42"><path d="M5 8Q5 4 9 4h12q4 0 4 4l-2.5 12L15 39 7.5 20Z" fill="#ffd47f" stroke="#7f512c" stroke-width="2"/><path d="m15 16 6-7-2 12-4 12Z" fill="#d36881"/><circle cx="15" cy="8" r="3" fill="#fff3c9" stroke="#a06d40"/></svg></div>
+</div>
 <div class="roulette-controls"><h2 id="roulette-title">Spiele-Roulette</h2>
 <label>Plattform<select id="roulette-platform"><option value="">Alle Plattformen</option></select></label>
-<button type="button" id="spin">Drehen</button>
+<div class="roulette-actions"><button type="button" id="spin">Drehen</button><button type="button" id="wheel-sound" aria-pressed="true" aria-label="Klickton">Ton an</button></div>
 <p id="roulette-result" role="status">Dreh die Scheibe mit dem Finger oder drück auf „Drehen“.</p>
 </div>
 </section>
@@ -375,12 +400,7 @@ function loadCsvData(data, name, handle, diskText) {
   statusFilter.value = '';
   statsResultOnly = false;
   byId('subtitle').textContent = visibleGames.length + ' Einträge auf ' + visiblePlatforms.length + ' Plattformen';
-  spinGeneration++;
-  active = false;
-  spin.disabled = false;
-  dragging = null;
-  angle = 0;
-  drawWheel();
+  resetWheel();
   rouletteResult.textContent = 'Dreh die Scheibe mit dem Finger oder drück auf „Drehen“.';
   byId('csv-empty').hidden = true;
   byId('stats-tab').disabled = false;
@@ -917,6 +937,9 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
 }
 
 const wheel = byId('wheel');
+const wheelFrame = byId('wheel-frame');
+const wheelPointer = byId('wheel-pointer');
+const wheelSound = byId('wheel-sound');
 const spin = byId('spin');
 const roulettePlatform = byId('roulette-platform');
 const rouletteResult = byId('roulette-result');
@@ -924,96 +947,173 @@ let angle = 0;
 let dragging = null;
 let active = false;
 let spinGeneration = 0;
+let previousPeg = null;
+let pointerMotion = null;
+let audioContext = null;
+let soundEnabled = true;
+let lastClickAt = -Infinity;
 const circle = Math.PI * 2;
+const pegCount = 24;
+const pegStep = circle / pegCount;
 const wrapAngle = value => ((value % circle) + circle) % circle;
-function drawWheel() {
+const reducedWheelMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function decorateWheel(parent,className,count,radius,marks=false){
+  for(let i=0;i<count;i++){
+    const dot = document.createElement('span');
+    const phase = i / count * circle;
+    dot.className = className;
+    dot.style.setProperty('--peg-x',50 + Math.sin(phase)*radius + '%');
+    dot.style.setProperty('--peg-y',50 - Math.cos(phase)*radius + '%');
+    dot.style.setProperty('--peg-delay',i*-66+'ms');
+    if(marks) dot.textContent = ['✷','◆','✦'][i%3];
+    parent.append(dot);
+  }
+}
+decorateWheel(wheel,'wheel-pin',pegCount,46.6);
+decorateWheel(wheel,'wheel-inlay',12,30,true);
+decorateWheel(byId('wheel-lamps'),'wheel-lamp',16,47.5);
+function enableWheelAudio(){
+  if(!soundEnabled) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if(!Audio) return;
+  try {
+    audioContext ??= new Audio();
+    if(audioContext.state === 'suspended') audioContext.resume().catch(()=>{});
+  } catch {}
+}
+wheelSound.addEventListener('click',()=>{
+  soundEnabled = !soundEnabled;
+  wheelSound.textContent = soundEnabled ? 'Ton an' : 'Ton aus';
+  wheelSound.setAttribute('aria-pressed',String(soundEnabled));
+  if(soundEnabled) enableWheelAudio();
+});
+function wheelClick(){
+  if(!soundEnabled || audioContext?.state !== 'running') return;
+  const now=audioContext.currentTime;
+  if(now-lastClickAt < .026) return;
+  lastClickAt=now;
+  try{
+    const oscillator = audioContext.createOscillator(), gain = audioContext.createGain();
+    oscillator.type='triangle';
+    oscillator.frequency.setValueAtTime(1050 + Math.random()*220,now);
+    oscillator.frequency.exponentialRampToValueAtTime(390,now+.017);
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(.11,now+.002);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+.024);
+    oscillator.connect(gain); gain.connect(audioContext.destination);
+    oscillator.start(now); oscillator.stop(now+.026);
+  } catch {}
+}
+function flickPointer(direction){
+  if(reducedWheelMotion() || !wheelPointer.animate) return;
+  pointerMotion?.cancel();
+  pointerMotion=wheelPointer.animate([
+    {transform:'rotate('+(18*direction)+'deg)'},
+    {transform:'rotate('+(-6*direction)+'deg)',offset:.54},
+    {transform:'rotate(0deg)'}
+  ],{duration:138,easing:'ease-out'});
+}
+function drawWheel(withClicks=false){
   wheel.style.transform = 'rotate(' + angle + 'rad)';
-}
-function pickPool() {
-  return visibleGames.filter(game => stateOf(game) === 'unplayed' && (!roulettePlatform.value || game.system === roulettePlatform.value));
-}
-function updateRouletteResult(game) {
-  if (!game) {
-    rouletteResult.textContent = 'Für diese Auswahl gibt es keine ungespielten Spiele.';
-    return;
+  const peg = Math.floor(angle/pegStep + 1e-8);
+  if(withClicks && previousPeg !== null && peg !== previousPeg){
+    flickPointer(Math.sign(peg-previousPeg));
+    wheelClick();
   }
-  rouletteResult.textContent = displayTitle(game.title) + ' · ' + game.system;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = 'Spiel anzeigen';
-  button.addEventListener('click', () => showGame(game));
-  rouletteResult.append(' ',button);
+  previousPeg=peg;
 }
-function coast(velocity) {
-  const pool = pickPool();
-  if (!pool.length) {
-    updateRouletteResult(null);
-    return;
+function resetWheel(){
+  spinGeneration++; active=false; dragging=null; angle=0; previousPeg=null;
+  spin.disabled=false; roulettePlatform.disabled=false;
+  wheelFrame.classList.remove('is-spinning');
+  rouletteResult.classList.remove('roulette-hit');
+  pointerMotion?.cancel();
+  drawWheel();
+}
+function pickPool(){
+  return visibleGames.filter(game => stateOf(game)==='unplayed' && (!roulettePlatform.value || game.system===roulettePlatform.value));
+}
+function updateRouletteResult(game){
+  rouletteResult.classList.remove('roulette-hit');
+  if(!game){rouletteResult.textContent='Für diese Auswahl gibt es keine ungespielten Spiele.';return;}
+  const label=document.createElement('strong');
+  label.className='roulette-result-label';
+  label.textContent=displayTitle(game.title)+' · '+game.system;
+  const button=document.createElement('button');
+  button.type='button';button.textContent='Spiel anzeigen';
+  button.addEventListener('click',()=>showGame(game));
+  rouletteResult.replaceChildren(label,button);
+  rouletteResult.classList.add('roulette-hit');
+}
+function spinMotion(velocity){
+  const speed=Math.max(2.5,Math.min(38,Math.abs(velocity)));
+  const duration=3.35 + speed*.095;
+  const curve=2.65;
+  const distance=(Math.sign(velocity)||1)*speed*duration/curve;
+  return {duration,distance,progress:t=>1-Math.pow(1-t,curve)};
+}
+function coast(velocity){
+  if(!pickPool().length){updateRouletteResult(null);return;}
+  const offset=Math.random()*circle;
+  const motion=spinMotion(velocity);
+  const initialAngle=angle;
+  const started=performance.now(), generation=++spinGeneration;
+  const reduced=reducedWheelMotion();
+  active=true;spin.disabled=true;roulettePlatform.disabled=true;
+  wheelFrame.classList.add('is-spinning');
+  rouletteResult.classList.remove('roulette-hit');
+  rouletteResult.textContent='Das Rad dreht sich …';
+  function tick(now){
+    if(generation!==spinGeneration)return;
+    const t=reduced ? 1 : Math.max(0,Math.min(1,(now-started)/(motion.duration*1000)));
+    angle=initialAngle+motion.distance*motion.progress(t);
+    drawWheel(!reduced);
+    if(t<1){requestAnimationFrame(tick);return;}
+    angle=wrapAngle(angle);drawWheel();
+    const eligible=pickPool();
+    const fraction=wrapAngle(offset-angle)/circle;
+    updateRouletteResult(eligible[Math.floor(fraction*eligible.length)]);
+    active=false;spin.disabled=false;roulettePlatform.disabled=false;
+    wheelFrame.classList.remove('is-spinning');
   }
-  const startingSlot = Math.random() * pool.length;
-  const acceleration = 8.5;
-  const duration = Math.abs(velocity) / acceleration;
-  const initialAngle = angle;
-  const started = performance.now();
-  const generation = ++spinGeneration;
-  active = true;
-  spin.disabled = true;
-  roulettePlatform.disabled = true;
-  rouletteResult.textContent = 'Das Rad dreht sich …';
-  function tick(now) {
-    if (generation !== spinGeneration) return;
-    const elapsed = Math.min(duration,(now - started) / 1000);
-    angle = initialAngle + velocity * elapsed - Math.sign(velocity) * acceleration * elapsed ** 2 / 2;
-    drawWheel();
-    if (elapsed < duration) {
-      requestAnimationFrame(tick);
-      return;
-    }
-    const eligible = pool.filter(game => stateOf(game) === 'unplayed');
-    const fraction = wrapAngle(-angle + startingSlot / pool.length * circle) / circle;
-    updateRouletteResult(eligible[Math.floor(fraction * eligible.length)]);
-    active = false;
-    spin.disabled = false;
-    roulettePlatform.disabled = false;
-  }
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) tick(started + duration * 1000 + 1);
-  else requestAnimationFrame(tick);
+  if(reduced) tick(started); else requestAnimationFrame(tick);
 }
-function pointerAngle(event) {
-  const bounds = wheel.getBoundingClientRect();
-  return Math.atan2(event.clientY - bounds.top - bounds.height / 2,event.clientX - bounds.left - bounds.width / 2);
+function pointerAngle(event){
+  const bounds = wheelFrame.getBoundingClientRect();
+  return Math.atan2(event.clientY-bounds.top-bounds.height/2,event.clientX-bounds.left-bounds.width/2);
 }
-wheel.addEventListener('pointerdown', event => {
-  if (active || dragging || event.button !== 0) return;
-  dragging = {id:event.pointerId, angle:pointerAngle(event), at:event.timeStamp, velocity:0, distance:0};
+wheel.addEventListener('pointerdown',event=>{
+  if(active || dragging || event.button!==0)return;
+  enableWheelAudio();
+  previousPeg=Math.floor(angle/pegStep + 1e-8);
+  dragging={id:event.pointerId,angle:pointerAngle(event),at:event.timeStamp,velocity:0,distance:0,turn:0};
   wheel.setPointerCapture(event.pointerId);
 });
-wheel.addEventListener('pointermove', event => {
-  if (dragging?.id !== event.pointerId) return;
-  const next = pointerAngle(event);
-  const delta = wrapAngle(next - dragging.angle + Math.PI) - Math.PI;
-  const seconds = Math.max(.008,(event.timeStamp - dragging.at) / 1000);
-  dragging.velocity = dragging.velocity * .35 + delta / seconds * .65;
-  dragging.distance += Math.abs(delta);
-  dragging.angle = next;
-  dragging.at = event.timeStamp;
-  angle += delta;
-  drawWheel();
+wheel.addEventListener('pointermove',event=>{
+  if(dragging?.id!==event.pointerId)return;
+  const next=pointerAngle(event);
+  const delta=wrapAngle(next-dragging.angle+Math.PI)-Math.PI;
+  const seconds=Math.max(.008,(event.timeStamp-dragging.at)/1000);
+  dragging.velocity=dragging.velocity*.28+delta/seconds*.72;
+  dragging.distance+=Math.abs(delta);dragging.turn+=delta;
+  dragging.angle=next;dragging.at=event.timeStamp;
+  angle+=delta;drawWheel(!reducedWheelMotion());
 });
-wheel.addEventListener('pointerup', event => {
-  if (dragging?.id !== event.pointerId) return;
-  const {velocity,distance,at} = dragging;
-  dragging = null;
-  if (distance < .12) return;
-  const speed = Math.min(19,Math.abs(velocity) * Math.exp(-(event.timeStamp - at) / 110));
-  coast(Math.sign(velocity || 1) * Math.max(.5,speed));
+wheel.addEventListener('pointerup',event=>{
+  if(dragging?.id!==event.pointerId)return;
+  const {velocity,distance,at,turn}=dragging;
+  dragging=null;
+  if(distance<.12)return;
+  const speed=Math.min(38,Math.abs(velocity)*1.8*Math.exp(-(event.timeStamp-at)/180));
+  coast((Math.sign(velocity)||Math.sign(turn)||1)*Math.max(3,speed));
 });
-wheel.addEventListener('pointercancel', () => { dragging = null; });
-wheel.addEventListener('lostpointercapture', () => { dragging = null; });
-spin.addEventListener('click', () => { if (!active && !dragging) coast(12 + Math.random() * 5); });
-roulettePlatform.addEventListener('change', () => {
-  const count = pickPool().length;
-  rouletteResult.textContent = count ? count + ' ungespielte Spiele zur Auswahl.' : 'Für diese Auswahl gibt es keine ungespielten Spiele.';
+wheel.addEventListener('pointercancel',()=>{dragging=null;});
+wheel.addEventListener('lostpointercapture',()=>{dragging=null;});
+spin.addEventListener('click',()=>{if(!active&&!dragging){enableWheelAudio();coast(24+Math.random()*7);}});
+roulettePlatform.addEventListener('change',()=>{
+  const count=pickPool().length;
+  rouletteResult.classList.remove('roulette-hit');
+  rouletteResult.textContent=count?count+' ungespielte Spiele zur Auswahl.':'Für diese Auswahl gibt es keine ungespielten Spiele.';
 });
 
 const renderWishes = editableList({
