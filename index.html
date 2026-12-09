@@ -59,6 +59,9 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .playing-feedback .playing-undo:hover{color:#ffd2d8;background:#ff8f9f16}
 .playing-feedback .playing-undo:focus-visible{outline:2px solid #ff8f9f;outline-offset:-3px}
 .playing-undo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.playing-feedback,.playing-feedback .playing-undo{transition:opacity 340ms ease-out}
+.playing-feedback.is-fading,.playing-feedback .playing-undo.is-fading{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.playing-feedback,.playing-feedback .playing-undo{transition:none}}
 @media(prefers-reduced-motion:reduce){.trash-lid{transition:none}.trash-bite svg{animation:none}}
 .game-access{display:flex;align-items:center;gap:.45rem;margin-top:.4rem;color:var(--muted);font-size:.77rem}
 .game-access select{max-width:100%;padding:.28rem .4rem;font-size:.77rem;min-height:32px}
@@ -80,6 +83,8 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .wish-form{margin-top:12px;display:flex;flex-wrap:wrap;align-items:end;gap:8px}
 .wish-form label,.roulette-controls label{display:grid;gap:4px;font-size:.85rem;color:var(--muted);max-width:100%}
 .wish-form input,.wish-form select,.roulette-controls select{max-width:100%}
+#playing-form :is(input,select,button[type=submit]){height:44px;font-size:.85rem;line-height:1.25;border-radius:8px;padding-block:0}
+#playing-form button[type=submit]{padding-inline:12px;align-self:end}
 .status-buttons button.plan-button{--status-color:#84d9f9;margin-inline-start:5px}
 .ring::before,.ring::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
 .disc-total{font-weight:750;margin:0 0 8px;color:var(--text)}
@@ -151,7 +156,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
 <label>Spielstatus<select id="playing-status" name="gameStatus"><option value="" selected>Kein Status</option><option value="playing">Wird gespielt</option><option value="finished">Durchgespielt</option><option value="abandoned">Abgebrochen</option></select></label>
 <label>Besitzart<select id="playing-access" name="access" required><option value="">Auswählen</option><option>Digital</option><option>Physisch</option><option>Abo</option></select></label>
-<button>Hinzufügen</button>
+<button type="submit">Hinzufügen</button>
 </form>
 <div id="playing-feedback" class="playing-feedback" hidden>
 <span id="playing-feedback-text" role="status"></span>
@@ -257,6 +262,10 @@ const resolvingRows = new Set();
 const trashRows = new Set();
 const cancelTrashAnimations = new Map();
 let undoPlayingAction = null;
+let undoPlayingDeadline = 0;
+const playingFeedbackTimers = new Set();
+const undoPlayingWindowMs = 10000;
+const playingMessageWindowMs = 60000;
 
 function csvField(value) {
   return /[;"\r\n]/.test(value) ? '"' + value.replaceAll('"','""') + '"' : value;
@@ -511,11 +520,39 @@ function showGame(game) {
   renderGames();
   search.focus();
 }
+function schedulePlayingFeedback(callback,delay) {
+  const timer = setTimeout(() => {
+    playingFeedbackTimers.delete(timer);
+    callback();
+  },delay);
+  playingFeedbackTimers.add(timer);
+}
 function showPlayingFeedback(message,undo=null) {
-  undoPlayingAction = undo;
-  byId('playing-feedback-text').textContent = message;
-  byId('playing-feedback').hidden = !message;
-  byId('playing-undo').hidden = !undo;
+  for (const timer of playingFeedbackTimers) clearTimeout(timer);
+  playingFeedbackTimers.clear();
+  const panel = byId('playing-feedback');
+  const label = byId('playing-feedback-text');
+  const control = byId('playing-undo');
+  panel.classList.remove('is-fading');
+  control.classList.remove('is-fading');
+  undoPlayingAction = message ? undo : null;
+  undoPlayingDeadline = undoPlayingAction ? Date.now() + undoPlayingWindowMs : 0;
+  label.textContent = message;
+  panel.hidden = !message;
+  control.hidden = control.disabled = !undoPlayingAction;
+  if (!message) return;
+  const fadeMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
+  if (undoPlayingAction) schedulePlayingFeedback(() => {
+    undoPlayingAction = null;
+    undoPlayingDeadline = 0;
+    control.disabled = true;
+    control.classList.add('is-fading');
+    schedulePlayingFeedback(() => { control.hidden = true; },fadeMs);
+  },undoPlayingWindowMs);
+  schedulePlayingFeedback(() => {
+    panel.classList.add('is-fading');
+    schedulePlayingFeedback(() => { panel.hidden = true; label.textContent = ''; },fadeMs);
+  },playingMessageWindowMs);
 }
 function refreshPlayingLists() {
   renderManualGames();
@@ -537,7 +574,7 @@ function snapshotGame(game) {
 }
 byId('playing-undo').addEventListener('click',() => {
   const undo = undoPlayingAction;
-  if (!undo) return;
+  if (!undo || Date.now() >= undoPlayingDeadline) return;
   undoPlayingAction = null;
   undo();
   saveCsv();
