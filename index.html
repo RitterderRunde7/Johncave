@@ -87,20 +87,22 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 [hidden]{display:none!important}
 .csv-controls{padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--panel)}
 #csv-empty h1{margin-top:0}
+#csv-format-note{flex-basis:100%}
 </style>
 </head>
 <body><main>
 <header><div class="brand">John<span>cave</span></div><nav aria-label="Ansicht"><button id="collection-tab" aria-current="page">Meine Spiele</button><button id="stats-tab" disabled>Statistik</button></nav></header>
 <div class="csv-controls">
-<button type="button" id="csv-connect" hidden>CSV verbinden</button>
-<button type="button" id="csv-export" disabled>CSV exportieren</button>
-<button type="button" id="csv-import">CSV laden</button>
+<button type="button" id="csv-connect" hidden>Archiv verbinden</button>
+<button type="button" id="csv-export" disabled>Archiv exportieren</button>
+<button type="button" id="csv-import">Archiv öffnen</button>
 <input type="file" id="csv-upload" accept=".csv,text/csv" hidden>
-<p id="csv-status" role="status">Noch keine CSV geladen.</p>
+<p id="csv-status" role="status">Noch kein Archiv geöffnet.</p>
+<p id="csv-format-note" class="note" role="status" hidden></p>
 </div>
 <section id="csv-empty" class="desk-card">
-<h1>Noch keine CSV geladen</h1>
-<p>Wähle deine aktuelle Johncave-CSV aus. Erst dann zeigt Johncave deine Sammlung, Wunschliste und Statistik.</p>
+<h1>Noch kein Archiv geöffnet</h1>
+<p>Öffne dein aktuelles Johncave-Archiv (.csv), um Sammlung, Wunschliste und Statistik zu sehen.</p>
 </section>
 <section id="collection" aria-labelledby="collection-title" hidden>
 <div class="intro"><h1 id="collection-title">Meine Spiele</h1><p id="subtitle"></p></div>
@@ -258,7 +260,7 @@ function readCsv(contents) {
     else if (type === 'Wunschliste') wishes.push([title,system]);
     else owned.push({id,system,title,status:labels.get(status) || 'unplayed',plan:plan === 'Ja'});
   }
-  return {owned,manual,wishes};
+  return {owned,manual,wishes,hasPlans:header.length >= 4,hasLists:header.length >= 5};
 }
 function loadCsvData(data, name, handle, diskText) {
   csvFile = handle;
@@ -304,7 +306,11 @@ function loadCsvData(data, name, handle, diskText) {
   renderManualGames();
   renderDashboard();
   showView();
-  csvStatus.textContent = name + (handle ? ' verbunden · Änderungen werden direkt in die Datei gespeichert.' : ' geladen · Nach Änderungen CSV exportieren.');
+  const formatNote = byId('csv-format-note');
+  formatNote.hidden = data.hasPlans && data.hasLists;
+  const missing = [!data.hasPlans && 'Vormerkungen', !data.hasLists && 'Wunschliste und manuell hinzugefügte Spiele'].filter(Boolean);
+  formatNote.textContent = missing.length ? 'Älteres Archiv: ' + missing.join(' sowie ') + ' sind in dieser Datei nicht enthalten.' : '';
+  csvStatus.textContent = name + (handle ? ' verbunden · Änderungen werden direkt gespeichert.' : ' geöffnet · Änderungen anschließend exportieren.');
 }
 function saveCsv() {
   if (!csvName) return pendingCsvWrite;
@@ -339,7 +345,7 @@ function saveCsv() {
       if (writer) await writer.abort().catch(() => {});
       if (revision === csvRevision) {
         csvFile = null;
-        csvStatus.textContent = file.name + ' konnte nicht gespeichert werden. Exportiere die CSV, damit deine Änderungen erhalten bleiben.';
+        csvStatus.textContent = file.name + ' konnte nicht gespeichert werden. Exportiere das Archiv, damit deine Änderungen erhalten bleiben.';
       }
     }
   });
@@ -349,7 +355,7 @@ window.addEventListener('beforeunload',event => {
   if (dirty) { event.preventDefault(); event.returnValue = ''; }
 });
 function canOpenAnotherCsv() {
-  return !loadingCsv && (!dirty || window.confirm('Es gibt Änderungen, die noch nicht gespeichert oder exportiert wurden. Trotzdem eine andere CSV laden?'));
+  return !loadingCsv && (!dirty || window.confirm('Es gibt Änderungen, die noch nicht gespeichert oder exportiert wurden. Trotzdem ein anderes Archiv öffnen?'));
 }
 function setLoadingCsv(active) {
   loadingCsv = active;
@@ -361,8 +367,8 @@ function setLoadingCsv(active) {
 const desktopPicker = typeof window.showOpenFilePicker === 'function' && !/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
 csvConnect.hidden = !desktopPicker;
 csvStatus.textContent = desktopPicker
-  ? 'Verbinde deine lokale CSV für direktes Speichern oder lade sie zum Bearbeiten und Exportieren.'
-  : 'Wähle deine lokale CSV aus. Nach Änderungen exportierst du den neuen Stand.';
+  ? 'Öffne dein Archiv oder verbinde es zum direkten Speichern.'
+  : 'Öffne dein Archiv. Nach Änderungen exportierst du den neuen Stand.';
 csvConnect.addEventListener('click', async () => {
   if (!canOpenAnotherCsv()) return;
   setLoadingCsv(true);
@@ -372,11 +378,11 @@ csvConnect.addEventListener('click', async () => {
     await pendingCsvWrite;
     const contents = await (await file.getFile()).text();
     const data = readCsv(contents);
-    if (!data) { csvStatus.textContent = 'Die Datei enthält keine gültige Johncave-Spieleliste.'; return; }
+    if (!data) { csvStatus.textContent = 'Die Datei ist kein gültiges Johncave-Archiv.'; return; }
     loadCsvData(data,file.name,permission === 'granted' ? file : null,contents);
     if (permission !== 'granted') csvStatus.textContent = file.name + ' geladen · Kein Schreibzugriff. Änderungen bitte exportieren.';
   } catch (error) {
-    if (error.name !== 'AbortError') csvStatus.textContent = 'Die Datei konnte nicht verbunden werden. Versuche „CSV laden“.';
+    if (error.name !== 'AbortError') csvStatus.textContent = 'Die Datei konnte nicht verbunden werden. Versuche „Archiv öffnen“.';
   } finally { setLoadingCsv(false); }
 });
 csvImport.addEventListener('click', () => { if (canOpenAnotherCsv()) csvUpload.click(); });
@@ -389,9 +395,9 @@ csvUpload.addEventListener('change',async () => {
     await pendingCsvWrite;
     const contents = await file.text();
     const data = readCsv(contents);
-    if (!data) { csvStatus.textContent = 'Die Datei enthält keine gültige Johncave-Spieleliste.'; return; }
+    if (!data) { csvStatus.textContent = 'Die Datei ist kein gültiges Johncave-Archiv.'; return; }
     loadCsvData(data,file.name,null,contents);
-  } catch { csvStatus.textContent = 'Die CSV konnte nicht gelesen werden.'; }
+  } catch { csvStatus.textContent = 'Das Archiv konnte nicht geöffnet werden.'; }
   finally { setLoadingCsv(false); }
 });
 csvExport.addEventListener('click', () => {
@@ -404,7 +410,7 @@ csvExport.addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url),5000);
   if (!csvFile) {
     dirty = false;
-    csvStatus.textContent = 'CSV-Export gestartet. Speichere die Datei und verwende beim nächsten Laden diesen Stand.';
+    csvStatus.textContent = 'Export gestartet. Speichere die Datei und öffne beim nächsten Mal diesen Stand.';
   }
 });
 function options(select, choices) {
