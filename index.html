@@ -1559,7 +1559,13 @@ wheel.addEventListener('pointerup',event=>{
   if(dragging?.id!==event.pointerId)return;
   const {velocity,distance,at,turn,moved,x,y}=dragging;
   dragging=null;
-  if(!moved&&Math.hypot(event.clientX-x,event.clientY-y)<5){spinFromWheel();return;}
+  if(!moved&&Math.hypot(event.clientX-x,event.clientY-y)<5){
+    const bounds=wheelFrame.getBoundingClientRect();
+    const cx=bounds.left+bounds.width/2,cy=bounds.top+bounds.height/2;
+    const hubRadius=bounds.width*.10;
+    if(Math.hypot(x-cx,y-cy)<=hubRadius&&Math.hypot(event.clientX-cx,event.clientY-cy)<=hubRadius)spinFromWheel();
+    return;
+  }
   if(distance<.12)return;
   const speed=Math.min(38,Math.abs(velocity)*1.8*Math.exp(-(event.timeStamp-at)/180));
   coast((Math.sign(velocity)||Math.sign(turn)||1)*Math.max(3,speed));
