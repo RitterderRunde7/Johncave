@@ -79,6 +79,13 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .desk-list small{display:block;color:var(--muted)}
 .media-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;inline-size:1.04rem;block-size:1.04rem;margin-inline-start:.35em;color:#d9caef;vertical-align:-.15em}
 .media-icon svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.media-icon[data-brand="playstation"]{color:#6495ff;--media-brand-fill:#003791;--media-brand-band:#124aba}
+.media-icon[data-brand="switch"]{color:#ff3340;--media-brand-fill:#770914;--media-brand-band:#e3000b}
+.media-icon[data-brand="xbox"]{color:#4dd342;--media-brand-fill:#107c10}
+.media-icon[data-brand] svg .media-disc-face,.media-icon svg .media-card-shell{fill:var(--media-brand-fill,none)}
+.media-icon[data-brand] svg .media-disc-hole{fill:var(--row,#171e2b)}
+.media-icon svg .media-card-mark,.media-icon svg .media-card-band,.media-icon svg .media-card-label{stroke:none;fill:currentColor}
+.media-icon svg .media-card-band{fill:var(--media-brand-band,currentColor)}
 .media-icon[data-medium="digital"]{color:#8ed8ee}
 .media-icon[data-medium="abo"]{color:#dbc1fb;inline-size:1.9rem}
 .abo-label{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:.85rem;padding:0 .22rem;border:1px solid currentColor;border-radius:.26rem;background:#2e253e;color:inherit;font:800 .59rem/1 system-ui,sans-serif;letter-spacing:.025em;white-space:nowrap;pointer-events:none}
@@ -591,9 +598,11 @@ function displayTitle(title) {
   return [...(known ?? (cod ? cod.slice(1) : [main])),...suffixes].join(' - ');
 }
 const mediumSilhouettes = {
-  disc:'<circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="2"/><path d="M6.7 12a5.3 5.3 0 0 1 5.3-5.3m0 10.6a5.3 5.3 0 0 0 5.3-5.3"/>',
+  disc:'<circle class="media-disc-face" cx="12" cy="12" r="8.8"/><circle class="media-disc-hole" cx="12" cy="12" r="2"/><path d="M6.7 12a5.3 5.3 0 0 1 5.3-5.3m0 10.6a5.3 5.3 0 0 0 5.3-5.3"/>',
+  vita:'<path d="M5 6.1Q12 2.4 19 6.1v2.3l-.5 1v1l.5 1v10.3H6.7L5 20V11.4l.5-1v-1l-.5-1z" class="media-card-shell" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M7.1 7.3Q12 5 16.9 7.3v3.15H7.1z" class="media-card-band"/><path d="M7.1 11.6h9.8v5H7.1z" class="media-card-label" opacity=".58"/><path d="M10 18.4h4l-2 1.2z" class="media-card-mark"/>',
+  switch:'<rect x="5.6" y="3.3" width="12.8" height="18.9" rx="1.55" class="media-card-shell" stroke="currentColor" stroke-width="1.25"/><path d="M10.2 4.65h3.6" stroke="currentColor" stroke-width=".75" stroke-linecap="round"/><path d="M7.3 7a.85.85 0 0 1 .85-.85h7.7a.85.85 0 0 1 .85.85v3.3H7.3z" class="media-card-band"/><path d="M7.3 11.6h9.4v5.5H7.3z" class="media-card-label" opacity=".66"/><path d="M10 19h4l-2 1.2z" class="media-card-mark"/>',
   cart:'<path d="M6 3.5h8.5L19 8v11.2H16V21H6V3.5Z"/><rect x="8" y="7" width="8" height="6" rx=".7"/><path d="M8.5 16v2.5m2.5-2.5v2.5m2.5-2.5v2.5m2.5-2.5v1.2"/>',
-  umd:'<path d="M20 20H5.5V10a7.25 7.25 0 0 1 14.5 0v10Z"/><circle cx="12.8" cy="10.8" r="4.25"/><circle cx="12.8" cy="10.8" r="1.15"/><path d="M8.5 17h3.8"/>',
+  umd:'<path class="media-disc-face" d="M20 20H5.5V10a7.25 7.25 0 0 1 14.5 0v10Z"/><circle cx="12.8" cy="10.8" r="4.25"/><circle cx="12.8" cy="10.8" r="1.15"/><path d="M8.5 17h3.8"/>',
   box:'<rect x="4" y="4.5" width="16" height="15" rx="1.8"/><path d="M4.5 9.5h15m-10 4h5"/>',
   digital:'<path d="M12 3.5v10m-3.8-3.8 3.8 3.8 3.8-3.8M4 14.5v4a1.8 1.8 0 0 0 1.8 1.8h12.4a1.8 1.8 0 0 0 1.8-1.8v-4"/>',
   offen:'<circle cx="12" cy="12" r="8.2" stroke-dasharray="2.4 2.4"/><path d="M9.3 12h5.4"/>'
@@ -602,14 +611,20 @@ function mediumKind(system,format) {
   if (format==='Digital') return ['digital','Digital · Download'];
   if (format==='Abo') return ['abo','Abo'];
   if (format!=='Physisch') return ['offen','Format offen'];
-  if (/^(?:PSP|PlayStation Portable)\b/i.test(system)) return ['umd','Physisch · UMD'];
-  if (/\b(?:Vita|Switch|Game\s?Boy|Nintendo (?:3DS|DS|64|NES|SNES)|Super Nintendo|Famicom|Mega Drive|Genesis|Game Gear|Atari|Neo Geo|WonderSwan)\b/i.test(system)) return ['cart','Physisch · Cartridge'];
-  if (/\b(?:PlayStation|PS[1-5]|Xbox|Wii|Wii U|GameCube|Dreamcast|Saturn|Sega CD|PC)\b/i.test(system)) return ['disc','Physisch · Disc'];
+  if (/^(?:PSP|PlayStation Portable)\b/i.test(system)) return ['umd','Physisch · UMD','playstation'];
+  if (/\b(?:PS\s*)?Vita\b/i.test(system)) return ['vita','Physisch · PS-Vita-Spielkarte','playstation'];
+  if (/\bSwitch\b/i.test(system)) return ['switch','Physisch · Nintendo-Switch-Spielkarte','switch'];
+  if (/\bXbox\b/i.test(system)) return ['disc','Physisch · Disc','xbox'];
+  if (/\b(?:PlayStation|PS[1-5]|PSX)\b/i.test(system)) return ['disc','Physisch · Disc','playstation'];
+  if (/\b(?:Game\s?Boy|Nintendo (?:3DS|DS|64|NES|SNES)|Super Nintendo|Famicom|Mega Drive|Genesis|Game Gear|Atari|Neo Geo|WonderSwan)\b/i.test(system)) return ['cart','Physisch · Cartridge'];
+  if (/\b(?:Wii|Wii U|GameCube|Dreamcast|Saturn|Sega CD|PC)\b/i.test(system)) return ['disc','Physisch · Disc'];
   return ['box','Physisch'];
 }
 function paintMedium(icon,system,format) {
-  const [kind,label]=mediumKind(system,format);
+  const [kind,label,brand]=mediumKind(system,format);
   icon.setAttribute('data-medium',kind);
+  if (brand) icon.setAttribute('data-brand',brand);
+  else icon.removeAttribute('data-brand');
   icon.setAttribute('aria-label',label);
   icon.title=label;
   icon.innerHTML=kind==='abo' ? '<span class="abo-label" aria-hidden="true">ABO</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true">'+mediumSilhouettes[kind]+'</svg>';
