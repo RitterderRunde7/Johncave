@@ -39,7 +39,8 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .desk-list li:last-child{border-bottom:0}
 .now-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .now-actions button{min-height:44px;font-size:.81rem;padding:6px 10px}
-.now-actions .now-secondary{inline-size:6.25rem}
+.now-actions .collection-remove,.status-buttons .collection-remove{inline-size:44px;min-inline-size:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;line-height:1;font-size:1.2rem;color:#ffc0c6;border-color:#78505a;background:#271c26}
+.collection-remove:hover,.collection-remove:focus-visible{background:#542a38}
 .game-access{display:flex;align-items:center;gap:.45rem;margin-top:.4rem;color:var(--muted);font-size:.77rem}
 .game-access select{max-width:100%;padding:.28rem .4rem;font-size:.77rem;min-height:32px}
 .now-actions .now-finished{border-color:#327a52;color:#80f0a2;background:#163529}
@@ -129,6 +130,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <form id="playing-form" class="wish-form">
 <label>Spiel<input name="title" required maxlength="120"></label>
 <label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
+<label>Spielstatus<select id="playing-status" name="gameStatus" required><option value="unplayed">Nicht angefangen</option><option value="playing" selected>Wird gespielt</option><option value="finished">Durchgespielt</option><option value="abandoned">Abgebrochen</option></select></label>
 <label>Besitzart<select id="playing-access" name="access" required><option value="">Auswählen</option><option>Digital</option><option>Physisch</option><option>Abo</option></select></label>
 <button>Hinzufügen</button>
 </form>
@@ -165,7 +167,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <label>Plattform<select id="platform"><option value="">Alle Plattformen</option></select></label>
 <label>Spielstatus<select id="status"><option value="">Alle Spielstände</option></select></label>
 </div>
-<p class="results" id="results" aria-live="polite"></p>
+<p class="results" id="results" aria-live="polite" tabindex="-1"></p>
 <div id="groups"></div>
 </section>
 <section id="statistics" aria-labelledby="stats-title" hidden>
@@ -480,6 +482,35 @@ function showGame(game) {
   renderGames();
   search.focus();
 }
+function collectionRemoveButton(game,fromPlaying=false) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'collection-remove';
+  button.textContent = '×';
+  button.title = 'Aus der Sammlung entfernen';
+  button.setAttribute('aria-label',game.title + ' auf ' + game.system + ' aus der Sammlung entfernen');
+  button.addEventListener('click', () => {
+    const source = game.manual ? extraPlaying : games;
+    const index = game.manual ? source.indexOf(game.manual) : source.findIndex(item => item.id === game.id);
+    if (index < 0 || !window.confirm('„' + game.title + '“ (' + game.system + ') aus der Sammlung und dem Archiv entfernen? Der Spielstand dieses Eintrags wird ebenfalls entfernt.')) return;
+    source.splice(index,1);
+    if (!game.manual) {
+      const shown = visibleGames.findIndex(item => item.id === game.id);
+      if (shown >= 0) visibleGames.splice(shown,1);
+      delete progress[game.id];
+      planned.delete(game.id);
+    }
+    saveCsv();
+    renderManualGames();
+    renderDashboard();
+    renderGames();
+    const feedback = byId('playing-feedback');
+    feedback.hidden = false;
+    feedback.textContent = game.title + ' aus der Sammlung entfernt.';
+    byId(fromPlaying ? 'playing-title' : 'results').focus({preventScroll:true});
+  });
+  return button;
+}
 function playingActions(game,row) {
   const box = document.createElement('span');
   box.className = 'now-actions';
@@ -537,17 +568,18 @@ function renderShortlist(id, items, empty) {
   for (const game of items) {
     const item = document.createElement('li');
     addGameLabel(item,game.title,game.system);
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Anzeigen';
-    button.setAttribute('aria-label',game.title + ' in der Sammlung anzeigen');
-    button.addEventListener('click', () => showGame(game));
     if (id === 'currently-playing') {
       const actions = playingActions(game,item);
-      button.className = 'now-secondary';
-      actions.append(button);
+      actions.append(collectionRemoveButton(game,true));
       item.append(actions);
-    } else item.append(button);
+    } else {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Anzeigen';
+      button.setAttribute('aria-label',game.title + ' in der Sammlung anzeigen');
+      button.addEventListener('click', () => showGame(game));
+      item.append(button);
+    }
     list.append(item);
   }
 }
@@ -574,25 +606,25 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
       if (!isVisibleSystem(system) || (manual && stateOf(asManualGame(entry)) !== 'playing')) continue;
       const item = document.createElement('li');
       addGameLabel(item,title,system);
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.textContent = '×';
-      remove.setAttribute('aria-label',title + (system ? ' für ' + system : '') + ' ' + removeLabel);
-      remove.addEventListener('click', () => {
-        entries.splice(index,1);
-        showFeedback(title + ' entfernt.');
-        render();
-        onChange?.();
-        (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? form.elements.title).focus();
-      });
       if (manual) {
-        remove.textContent = 'Entfernen';
-        remove.className = 'now-secondary';
-        remove.title = 'Manuellen Eintrag löschen';
-        const actions = playingActions(asManualGame(entry),item);
-        actions.append(remove);
+        const game = asManualGame(entry);
+        const actions = playingActions(game,item);
+        actions.append(collectionRemoveButton(game,true));
         item.append(actions);
-      } else item.append(remove);
+      } else {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label',title + (system ? ' für ' + system : '') + ' ' + removeLabel);
+        remove.addEventListener('click', () => {
+          entries.splice(index,1);
+          showFeedback(title + ' entfernt.');
+          render();
+          onChange?.();
+          (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? form.elements.title).focus();
+        });
+        item.append(remove);
+      }
       list.append(item);
     }
   }
@@ -608,13 +640,15 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
       return;
     }
     const access = manual ? form.elements.access.value : '';
-    if (manual && !accessChoices.includes(access)) return;
+    const gameStatus = manual ? form.elements.gameStatus.value : '';
+    const chosen = states.find(state => state.id === gameStatus);
+    if (manual && (!accessChoices.includes(access) || !chosen)) return;
     if (manual) {
       const existing = duplicate ? asManualGame(duplicate) : games.find(game => manualTitleKey(game.title,game.system) === key);
       if (existing) {
         setAccess(existing,access);
-        setGameState(existing,'playing');
-        showFeedback(title + ' wird jetzt gespielt.');
+        setGameState(existing,gameStatus);
+        showFeedback(title + ' · ' + chosen.label);
         form.reset();
         render();
         renderDashboard();
@@ -622,8 +656,8 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
         return;
       }
     }
-    entries.push(manual ? [title,system,'playing',access] : [title,system]);
-    showFeedback(title + ' hinzugefügt.');
+    entries.push(manual ? [title,system,gameStatus,access] : [title,system]);
+    showFeedback(title + ' hinzugefügt' + (manual ? ' · ' + chosen.label : '.'));
     form.reset();
     render();
     onChange?.();
@@ -749,7 +783,10 @@ options(statusFilter, states.map(state => [state.id,state.label]));
 function renderGames() {
   byId('clear-search').hidden = !search.value;
   const terms = searchText(search.value).split(' ').filter(Boolean);
-  const matches = listedGames().filter(game =>
+  const allGames = listedGames();
+  const platformCount = new Set(allGames.map(game => game.system)).size;
+  byId('subtitle').textContent = allGames.length + (allGames.length === 1 ? ' Eintrag auf ' : ' Einträge auf ') + platformCount + (platformCount === 1 ? ' Plattform' : ' Plattformen');
+  const matches = allGames.filter(game =>
     (!statsResultOnly || isOwned(game)) &&
     (!platform.value || game.system === platform.value) &&
     (!statusFilter.value || stateOf(game) === statusFilter.value) &&
@@ -847,6 +884,7 @@ function renderGames() {
       });
       buttons.append(plan);
       }
+      buttons.append(collectionRemoveButton(game));
       row.append(title,buttons);
       section.append(row);
     }
