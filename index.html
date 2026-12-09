@@ -53,11 +53,12 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .trash-ghost{position:fixed;z-index:1000;margin:0;padding:0;pointer-events:none;transform-origin:50% 50%}
 .trash-ghost li{height:100%;margin:0;overflow:hidden}
 .trash-space{width:44px;height:44px;display:inline-block;flex:none}
-.playing-feedback{display:flex;align-items:center;justify-content:space-between;gap:.65rem;min-height:44px;margin-top:.4rem;font-size:.86rem;color:var(--muted)}
-.playing-feedback span{overflow-wrap:anywhere}
-.playing-feedback .playing-undo{flex:none;display:inline-flex;align-items:center;gap:.33rem;min-height:44px;padding:.3rem .6rem;color:#ff9eab;background:#341d29;border-color:#914858;font-size:.78rem}
-.playing-feedback .playing-undo:hover{background:#562838;border-color:#cf697c}
-.playing-undo span{font-size:1.04rem;line-height:1}
+.playing-feedback{display:flex;align-items:center;justify-content:flex-start;gap:.15rem;min-height:44px;margin-top:.4rem;font-size:.86rem;color:var(--muted)}
+.playing-feedback>span{min-width:0;overflow-wrap:anywhere}
+.playing-feedback .playing-undo{flex:none;display:inline-grid;place-items:center;min-width:44px;min-height:44px;margin:0;padding:0;border:1px solid transparent;border-radius:8px;color:#ff8f9f;background:transparent;box-shadow:none}
+.playing-feedback .playing-undo:hover{color:#ffd2d8;background:#ff8f9f16}
+.playing-feedback .playing-undo:focus-visible{outline:2px solid #ff8f9f;outline-offset:-3px}
+.playing-undo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-reduced-motion:reduce){.trash-lid{transition:none}.trash-bite svg{animation:none}}
 .game-access{display:flex;align-items:center;gap:.45rem;margin-top:.4rem;color:var(--muted);font-size:.77rem}
 .game-access select{max-width:100%;padding:.28rem .4rem;font-size:.77rem;min-height:32px}
@@ -154,7 +155,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 </form>
 <div id="playing-feedback" class="playing-feedback" hidden>
 <span id="playing-feedback-text" role="status"></span>
-<button id="playing-undo" type="button" class="playing-undo" hidden><span aria-hidden="true">↶</span> Rückgängig</button>
+<button id="playing-undo" type="button" class="playing-undo" aria-label="Rückgängig" title="Rückgängig" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 4-6.3A8 8 0 0 1 20 13M4 8.5v5h5"/></svg></button>
 </div>
 </section>
 <section class="desk-card" aria-labelledby="wish-title">
