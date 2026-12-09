@@ -56,7 +56,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 @keyframes trashBite{0%{transform:scale(1.13,.91)} 45%{transform:scale(.94,1.08)} 100%{transform:none}}
 .trash-source{pointer-events:none}
 .playing-collapsing{overflow:hidden;pointer-events:none;min-height:0}
-.trash-source>span:first-child,.trash-source :is(.now-actions,.status-buttons)>:not(.now-trash){visibility:hidden}
+.trash-source>span:first-child,.trash-source :is(.now-actions,.status-buttons,.wish-actions)>:not(.now-trash){visibility:hidden}
 .trash-ghost{position:fixed;z-index:1000;margin:0;padding:0;pointer-events:none;transform-origin:50% 50%}
 .trash-ghost li,.trash-ghost .row{height:100%;margin:0;overflow:hidden}
 .trash-space{width:44px;height:44px;display:inline-block;flex:none}
@@ -95,6 +95,11 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .wish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));column-gap:18px}
 .wish-grid li:last-child{border-bottom:1px solid var(--border)}
 .wish-grid button{flex:none;padding:3px 8px}
+.wish-actions .wish-trash{inline-size:28px;block-size:32px;padding:0;display:inline-grid;place-items:center;position:relative;z-index:1}
+.wish-trash svg{width:17px;height:17px}
+.wish-trash.trash-vanish{visibility:hidden}
+.wish-trash-space{display:inline-block;flex:none;width:28px;height:32px}
+.wish-trash-ghost li>span:first-child{min-width:0;overflow-wrap:anywhere}
 .wish-form{margin-top:12px;display:flex;flex-wrap:wrap;align-items:end;gap:8px}
 .wish-form label,.roulette-controls label{display:grid;gap:4px;font-size:.85rem;color:var(--muted);max-width:100%}
 .wish-form input,.wish-form select,.roulette-controls select{max-width:100%}
@@ -808,7 +813,7 @@ byId('playing-undo').addEventListener('click',() => {
   if (restoredPlan && isPlanned(restoredPlan)) spawnPlannedGame(restoredPlan,planHeight);
   showPlayingFeedback('Änderung rückgängig gemacht.');
 });
-function playTrashAnimation(row,button,finish) {
+function playTrashAnimation(row,button,finish,compact=false) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced || typeof row.animate !== 'function') {
     button.classList.add('trash-open');
@@ -819,12 +824,12 @@ function playTrashAnimation(row,button,finish) {
   const target = button.getBoundingClientRect();
   if (!bounds.width || !bounds.height) { const timer = setTimeout(finish,0); return () => clearTimeout(timer); }
   const ghost = document.createElement('ul');
-  ghost.className = 'desk-list trash-ghost';
+  ghost.className = 'desk-list trash-ghost' + (compact ? ' wish-trash-ghost' : '');
   ghost.setAttribute('aria-hidden','true');
   ghost.inert = true;
   Object.assign(ghost.style,{left:bounds.left+'px',top:bounds.top+'px',width:bounds.width+'px',height:bounds.height+'px'});
   const copy = row.cloneNode(true);
-  copy.querySelector('.now-trash')?.replaceWith(Object.assign(document.createElement('span'),{className:'trash-space'}));
+  copy.querySelector('.now-trash')?.replaceWith(Object.assign(document.createElement('span'),{className:compact ? 'wish-trash-space' : 'trash-space'}));
   ghost.append(copy);
   document.body.append(ghost);
   row.classList.add('trash-source');
@@ -838,6 +843,13 @@ function playTrashAnimation(row,button,finish) {
     ghost.remove();
     button.classList.remove('trash-open');
     button.classList.add('trash-bite');
+    if (compact) {
+      finishTimer = setTimeout(() => {
+        button.classList.add('trash-vanish');
+        finish();
+      },55);
+      return;
+    }
     finishTimer = setTimeout(() => {
       button.classList.add('trash-vanish');
       finishTimer = setTimeout(finish,270);
@@ -849,9 +861,9 @@ function playTrashAnimation(row,button,finish) {
       {transform:'translate(0,-2px) scale(1.012,.98)',opacity:1,offset:.10},
       {transform:'translate('+dx*.69+'px,'+(dy*.69-16)+'px) scale(.34,.50) rotate(-5deg)',opacity:1,offset:.56},
       {transform:'translate('+dx+'px,'+dy+'px) scale(.015,.09) rotate(4deg)',opacity:0,offset:1}
-    ],{duration:570,delay:150,easing:'cubic-bezier(.36,.03,.44,1)',fill:'forwards'});
+    ],{duration:compact ? 240 : 570,delay:compact ? 0 : 150,easing:'cubic-bezier(.36,.03,.44,1)',fill:'forwards'});
     flight.finished.then(close,close);
-    fallbackTimer = setTimeout(close,840);
+    fallbackTimer = setTimeout(close,compact ? 320 : 840);
   } catch { close(); }
   return () => {
     done = true;
@@ -1211,30 +1223,64 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
   const list = manual ? null : byId(listId);
   const form = byId(formId);
   const feedback = byId(feedbackId);
+  const exits = new Map();
   function showFeedback(message) {
     feedback.hidden = false;
     feedback.textContent = message;
   }
   function render() {
     if (!list) return;
+    for (const cancel of exits.values()) cancel?.();
+    exits.clear();
     list.replaceChildren();
-    for (const [index,entry] of entries.entries()) {
+    for (const entry of entries) {
       const [title,system,format]=entry;
       if (!isVisibleSystem(system)) continue;
       const item = document.createElement('li');
       addGameLabel(item,title,system,format);
       const actions=document.createElement('span');
       actions.className='wish-actions';
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.textContent = '×';
-      remove.setAttribute('aria-label',title + (system ? ' für ' + system : '') + ' ' + removeLabel);
+      const description = title + (system ? ' für ' + system : '') + ' ' + removeLabel;
+      const remove = makeTrashButton(description);
+      remove.classList.add('wish-trash');
+      remove.setAttribute('aria-label',description);
       remove.addEventListener('click', () => {
+        const index = entries.indexOf(entry);
+        if (index < 0 || exits.has(item)) return;
+        const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof item.animate === 'function';
+        const finish = (reflow=false) => {
+          exits.delete(item);
+          if (!item.isConnected) return;
+          const siblings = Array.from(list.children);
+          const position = siblings.indexOf(item);
+          const kept = siblings.filter(row => row !== item && !exits.has(row));
+          const before = reflow ? kept.map(row => row.getBoundingClientRect()) : [];
+          const focused = document.activeElement === remove;
+          item.remove();
+          if (reflow) kept.forEach((row,i) => {
+            const rect = row.getBoundingClientRect();
+            const x = before[i].left - rect.left, y = before[i].top - rect.top;
+            if (Math.abs(x) > .5 || Math.abs(y) > .5) {
+              row.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'none'}],
+                {duration:185,easing:'ease-out'});
+            }
+          });
+          if (focused) {
+            const next = kept.find(row => siblings.indexOf(row) > position) ?? kept.at(-1);
+            (next?.querySelector('button') ?? form.elements.title).focus({preventScroll:true});
+          }
+        };
         entries.splice(index,1);
-        showFeedback(title + ' entfernt.');
-        render();
         onChange?.();
-        (list.children[Math.min(index,list.children.length - 1)]?.querySelector('button') ?? form.elements.title).focus();
+        showFeedback(title + ' entfernt.');
+        if (!motion) { finish(); return; }
+        remove.setAttribute('aria-disabled','true');
+        exits.set(item,playTrashAnimation(item,remove,() => {
+          const columns = getComputedStyle(list).gridTemplateColumns.trim().split(/\s+/).length;
+          if (columns > 1) { finish(true); return; }
+          const cancel = collapsePlayingRow(item,finish,false,0);
+          if (cancel) exits.set(item,cancel);
+        },true));
       });
       actions.append(remove);
       item.append(actions);
