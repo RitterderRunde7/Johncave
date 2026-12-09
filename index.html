@@ -47,6 +47,8 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .trash-lid{transform-origin:20px 6px;transition:transform 155ms ease-out}
 .trash-open .trash-lid{transform:translateY(-1px) rotate(37deg)}
 .trash-bite svg{animation:trashBite 170ms ease-out}
+.now-actions .now-trash{transition:opacity 260ms ease,transform 260ms ease}
+.now-actions .now-trash.trash-vanish{opacity:0;transform:scale(.88)}
 @keyframes trashBite{0%{transform:scale(1.13,.91)} 45%{transform:scale(.94,1.08)} 100%{transform:none}}
 .desk-list .trash-source{pointer-events:none}
 .desk-list .trash-source>span:first-child,.desk-list .trash-source .now-actions>:not(.now-trash){visibility:hidden}
@@ -62,7 +64,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .playing-feedback,.playing-feedback .playing-undo{transition:opacity 340ms ease-out}
 .playing-feedback.is-fading,.playing-feedback .playing-undo.is-fading{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.playing-feedback,.playing-feedback .playing-undo{transition:none}}
-@media(prefers-reduced-motion:reduce){.trash-lid{transition:none}.trash-bite svg{animation:none}}
+@media(prefers-reduced-motion:reduce){.trash-lid{transition:none}.trash-bite svg{animation:none}.now-actions .now-trash{transition:none}}
 .game-access{display:flex;align-items:center;gap:.45rem;margin-top:.4rem;color:var(--muted);font-size:.77rem}
 .game-access select{max-width:100%;padding:.28rem .4rem;font-size:.77rem;min-height:32px}
 .now-actions .now-finished{border-color:#327a52;color:#80f0a2;background:#163529}
@@ -611,7 +613,10 @@ function playTrashAnimation(row,button,finish) {
     ghost.remove();
     button.classList.remove('trash-open');
     button.classList.add('trash-bite');
-    finishTimer = setTimeout(finish,175);
+    finishTimer = setTimeout(() => {
+      button.classList.add('trash-vanish');
+      finishTimer = setTimeout(finish,270);
+    },175);
   }
   try {
     flight = ghost.animate([
