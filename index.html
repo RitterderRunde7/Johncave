@@ -41,23 +41,24 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .now-actions button{min-height:44px;font-size:.81rem;padding:6px 10px}
 .now-actions .collection-remove,.status-buttons .collection-remove{inline-size:44px;min-inline-size:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;line-height:1;font-size:1.2rem;color:#ffc0c6;border-color:#78505a;background:#271c26}
 .collection-remove:hover,.collection-remove:focus-visible{background:#542a38}
-.now-actions .now-trash{width:44px;min-width:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;position:relative;overflow:visible;color:var(--text);border-color:var(--border);background:var(--panel);z-index:1}
-.now-actions .now-trash:hover,.now-actions .now-trash:focus-visible,.now-actions .now-trash.trash-open{color:#e4ccff;background:#39284c;border-color:#9673b9}
+:is(.now-actions,.status-buttons) .now-trash{width:44px;min-width:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;position:relative;overflow:visible;color:var(--text);border-color:var(--border);background:var(--panel);z-index:1}
+:is(.now-actions,.status-buttons) .now-trash:hover,:is(.now-actions,.status-buttons) .now-trash:focus-visible,:is(.now-actions,.status-buttons) .now-trash.trash-open{color:#e4ccff;background:#39284c;border-color:#9673b9}
 .now-trash svg{width:24px;height:24px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .trash-lid{transform-origin:20px 6px;transition:transform 155ms ease-out}
 .trash-open .trash-lid{transform:translateY(-1px) rotate(37deg)}
 .trash-bite svg{animation:trashBite 170ms ease-out}
-.now-actions .now-trash{transition:opacity 260ms ease,transform 260ms ease}
-.now-actions .now-trash.trash-vanish{opacity:0;transform:scale(.88)}
+:is(.now-actions,.status-buttons) .now-trash{transition:opacity 260ms ease,transform 260ms ease}
+:is(.now-actions,.status-buttons) .now-trash.trash-vanish{opacity:0;transform:scale(.88)}
 @keyframes trashBite{0%{transform:scale(1.13,.91)} 45%{transform:scale(.94,1.08)} 100%{transform:none}}
-.desk-list .trash-source{pointer-events:none}
-.desk-list .playing-collapsing{overflow:hidden;pointer-events:none;min-height:0}
-.desk-list .trash-source>span:first-child,.desk-list .trash-source .now-actions>:not(.now-trash){visibility:hidden}
+.trash-source{pointer-events:none}
+.playing-collapsing{overflow:hidden;pointer-events:none;min-height:0}
+.trash-source>span:first-child,.trash-source :is(.now-actions,.status-buttons)>:not(.now-trash){visibility:hidden}
 .trash-ghost{position:fixed;z-index:1000;margin:0;padding:0;pointer-events:none;transform-origin:50% 50%}
-.trash-ghost li{height:100%;margin:0;overflow:hidden}
+.trash-ghost li,.trash-ghost .row{height:100%;margin:0;overflow:hidden}
 .trash-space{width:44px;height:44px;display:inline-block;flex:none}
 .playing-feedback{display:flex;align-items:center;justify-content:flex-start;gap:.15rem;min-height:44px;margin-top:.4rem;font-size:.86rem;color:var(--muted)}
 .playing-feedback>span{min-width:0;overflow-wrap:anywhere}
+.playing-feedback[hidden]{display:flex!important;visibility:hidden}
 .playing-feedback .playing-undo{flex:none;display:inline-grid;place-items:center;min-width:44px;min-height:44px;margin:0;padding:0;border:1px solid transparent;border-radius:8px;color:#ff8f9f;background:transparent;box-shadow:none}
 .playing-feedback .playing-undo:hover{color:#ffd2d8;background:#ff8f9f16}
 .playing-feedback .playing-undo:focus-visible{outline:2px solid #ff8f9f;outline-offset:-3px}
@@ -65,13 +66,13 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .playing-feedback,.playing-feedback .playing-undo{transition:opacity 340ms ease-out}
 .playing-feedback.is-fading,.playing-feedback .playing-undo.is-fading{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.playing-feedback,.playing-feedback .playing-undo{transition:none}}
-@media(prefers-reduced-motion:reduce){.trash-lid{transition:none}.trash-bite svg{animation:none}.now-actions .now-trash{transition:none}}
+@media(prefers-reduced-motion:reduce){.trash-lid{transition:none}.trash-bite svg{animation:none}:is(.now-actions,.status-buttons) .now-trash{transition:none}}
 .game-access{display:flex;align-items:center;gap:.45rem;margin-top:.4rem;color:var(--muted);font-size:.77rem}
 .game-access select{max-width:100%;padding:.28rem .4rem;font-size:.77rem;min-height:32px}
 .now-actions .now-finished{border-color:#327a52;color:#80f0a2;background:#163529}
 .now-actions .now-abandoned{border-color:#784650;color:#ffb5bd;background:#351f2a}
 .manual-badge{display:block;color:var(--muted);font-size:.77rem}
-@media(max-width:540px){#currently-playing li,#extra-playing li{display:grid;grid-template-columns:1fr;padding:9px 0}.now-actions{justify-content:flex-start}}
+@media(max-width:540px){#currently-playing li{display:grid;grid-template-columns:1fr;padding:9px 0}.now-actions{justify-content:flex-start}}
 .desk-list small{display:block;color:var(--muted)}
 .wish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));column-gap:18px}
 .wish-grid li:last-child{border-bottom:1px solid var(--border)}
@@ -133,8 +134,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .search-field input{padding-right:44px}
 .search-field input::-webkit-search-cancel-button{appearance:none}
 .search-field button{position:absolute;inset:3px 4px 3px auto;border:0;background:#252d3b;aspect-ratio:1;padding:0;font-size:1.35rem}
-#extra-playing button{flex:none;padding:3px 8px}
-#extra-playing:empty,#currently-playing:empty{margin:0}
+#currently-playing:empty{margin:0}
 .ff-list button{margin-top:10px}
 .ring{position:relative;isolation:isolate;border:1px solid #aab8ca;box-shadow:0 12px 25px #070a13bf,inset 0 0 0 2px #e6f4ff91,inset 0 0 0 5px #090e2257}
 .ring::before{inset:3%;background:repeating-radial-gradient(circle,transparent 0 4px,#c9d8fa19 4.5px 5px,transparent 5.5px 7px),conic-gradient(from 13deg,#10182d38 0deg,transparent 39deg,#fff8 67deg,#fff1 76deg,transparent 112deg,#06113370 147deg,transparent 170deg,#e1faff75 219deg,transparent 247deg,#12162758 308deg,#10182d38 360deg)}
@@ -179,7 +179,6 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <div class="dashboard">
 <section class="desk-card" aria-labelledby="playing-title"><h2 id="playing-title" tabindex="-1">Wird gerade gespielt</h2>
 <ul id="currently-playing" class="desk-list"></ul>
-<ul id="extra-playing" class="desk-list" aria-label="Zusätzlich gespielte Titel"></ul>
 <form id="playing-form" class="wish-form">
 <label>Spiel<input name="title" required maxlength="120"></label>
 <label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
@@ -262,6 +261,7 @@ const legacyXbox = ['Xbox One','Xbox One / Series X'];
 const progress = Object.create(null);
 const planned = new Set();
 const plannedOrder = [];
+const playingOrder = [];
 const plannedRowsByGame = new WeakMap();
 const wishlist = [];
 const extraPlaying = [];
@@ -284,13 +284,25 @@ function setPlanned(game,queued,front=true) {
   else if(queued) planned.add(game.id);
   else planned.delete(game.id);
 }
-function getPlannedGames() {
-  const order=new Map(plannedOrder.map((key,i)=>[key,i]));
-  return listedGames().filter(isPlanned).sort((a,b)=>(order.get(planKey(a)) ?? Infinity)-(order.get(planKey(b)) ?? Infinity));
+const allArchiveGames = () => [...games,...extraPlaying.map(asManualGame)];
+function orderedGames(order,filter,includeHidden=false) {
+  const indices = new Map(order.map((key,i)=>[key,i]));
+  return (includeHidden ? allArchiveGames() : listedGames()).filter(filter)
+    .sort((a,b)=>(indices.get(planKey(a)) ?? Infinity)-(indices.get(planKey(b)) ?? Infinity));
+}
+const getPlannedGames = (includeHidden=false) => orderedGames(plannedOrder,isPlanned,includeHidden);
+const getPlayingGames = (includeHidden=false) => orderedGames(playingOrder,game => stateOf(game)==='playing',includeHidden);
+function placePlayingGame(game,first=false) {
+  const key=planKey(game);
+  const old=playingOrder.indexOf(key);
+  if(old>=0) playingOrder.splice(old,1);
+  if(first) playingOrder.unshift(key);
 }
 function setGameState(game,state,keepPlan=false) {
+  const previous = stateOf(game);
   if (game.manual) game.manual[2] = state;
   else progress[game.id] = state;
+  if (previous !== state) placePlayingGame(game,state === 'playing');
   if (!keepPlan && ['playing','finished','abandoned'].includes(state)) setPlanned(game,false);
   saveCsv();
 }
@@ -310,6 +322,7 @@ let loadingCsv = false;
 const resolvingRows = new Set();
 const trashRows = new Set();
 const plannedExitRows = new Set();
+const collectionExitRows = new Set();
 const playingRowsByGame = new WeakMap();
 const playingExitAnimations = new Map();
 let undoPlayingAction = null;
@@ -326,11 +339,16 @@ function csvField(value) {
 const encodeField = value => /^\s*[=+\-@']/.test(value) ? "'" + value : value;
 const decodeField = value => /^'\s*[=+\-@']/.test(value) ? value.slice(1) : value;
 const gameId = (system,title) => JSON.stringify([system,title]);
-const csvHeader = ['Plattform','Titel','Spielstatus','Geplant','Listentyp','Besitzart'];
+const csvHeader = ['Plattform','Titel','Spielstatus','Geplant','Listentyp','Besitzart','Planrang','Spielrang'];
 function csvText() {
-  const rows = games.map(g => [encodeField(g.system),encodeField(g.title),states.find(s => s.id === stateOf(g)).label,isPlanned(g) ? 'Ja' : 'Nein','Sammlung',accessOf(g)]);
-  for (const entry of extraPlaying) rows.push([encodeField(entry[1]),encodeField(entry[0]),states.find(s => s.id === stateOf(asManualGame(entry))).label,isPlanned(asManualGame(entry)) ? 'Ja' : 'Nein','Manuell',accessOf(asManualGame(entry))]);
-  for (const [title,system] of wishlist) rows.push([encodeField(system),encodeField(title),'Nicht angefangen','Nein','Wunschliste','']);
+  const rank = list => new Map(list.map((game,i) => [planKey(game),String(i+1)]));
+  const planRank = rank(getPlannedGames(true)), activeRank = rank(getPlayingGames(true));
+  const rows = allArchiveGames().map(game => {
+    const key = planKey(game);
+    return [encodeField(game.system),encodeField(game.title),states.find(s => s.id === stateOf(game)).label,
+      isPlanned(game) ? 'Ja' : 'Nein',game.manual ? 'Manuell' : 'Sammlung',accessOf(game),planRank.get(key) || '',activeRank.get(key) || ''];
+  });
+  for (const [title,system] of wishlist) rows.push([encodeField(system),encodeField(title),'Nicht angefangen','Nein','Wunschliste','','','']);
   return '\uFEFF' + [csvHeader,...rows].map(r => r.map(csvField).join(';')).join('\r\n') + '\r\n';
 }
 function parseCsvRows(text, delimiter) {
@@ -360,13 +378,13 @@ function readCsv(contents) {
   const parsed = parseCsvRows(contents,delimiter);
   if (!parsed?.length) return null;
   const [header,...rows] = parsed;
-  if (header.length < 2 || header.length > 6 || header.some((name,i) => name.trim() !== csvHeader[i])) return null;
+  if (header.length < 2 || header.length > csvHeader.length || header.some((name,i) => name.trim() !== csvHeader[i])) return null;
   const labels = new Map(states.map(s => [s.label,s.id]));
   labels.set('In Arbeit','playing');
-  const owned = [], manual = [], wishes = [], seen = new Set();
+  const owned = [], manual = [], wishes = [], seen = new Set(), planRanks = [], playingRanks = [];
   for (const row of rows) {
     if (row.length !== header.length) return null;
-    const [platformName,titleField,status,plan,type='Sammlung',accessField] = row;
+    const [platformName,titleField,status,plan,type='Sammlung',accessField,planRank='',activeRank=''] = row;
     const platformValue = decodeField(platformName).trim();
     const system = legacyXbox.includes(platformValue) ? xboxSystem : platformValue;
     const title = decodeField(titleField);
@@ -374,22 +392,27 @@ function readCsv(contents) {
     if (header.length >= 3 && !labels.has(status)) return null;
     if (header.length >= 4 && !['Ja','Nein'].includes(plan)) return null;
     if (type === 'Wunschliste' && (plan !== 'Nein' || labels.get(status) !== 'unplayed')) return null;
-    const access = header.length === 6 ? accessField : type === 'Sammlung' ? 'Physisch' : type === 'Manuell' ? 'Offen' : '';
+    const access = header.length >= 6 ? accessField : type === 'Sammlung' ? 'Physisch' : type === 'Manuell' ? 'Offen' : '';
     if (type === 'Wunschliste' ? access !== '' : ![...accessChoices,'Offen'].includes(access)) return null;
     const id = gameId(system,title);
     const unique = JSON.stringify([type,type === 'Sammlung' ? id : manualTitleKey(title,system)]);
     if (seen.has(unique)) return null;
     seen.add(unique);
+    const orderKey = type === 'Manuell' ? JSON.stringify(['Manuell',system,title]) : id;
+    if (plan === 'Ja' && /^[1-9]\d*$/.test(planRank) && Number.isSafeInteger(Number(planRank))) planRanks.push([orderKey,Number(planRank)]);
+    if (type !== 'Wunschliste' && labels.get(status) === 'playing' && /^[1-9]\d*$/.test(activeRank) && Number.isSafeInteger(Number(activeRank))) playingRanks.push([orderKey,Number(activeRank)]);
     if (type === 'Manuell') manual.push([title,system,labels.get(status),access,plan === 'Ja']);
     else if (type === 'Wunschliste') wishes.push([title,system]);
     else owned.push({id,system,title,status:labels.get(status) || 'unplayed',plan:plan === 'Ja',access});
   }
-  return {owned,manual,wishes,hasPlans:header.length >= 4,hasLists:header.length >= 5};
+  const sortedKeys = pairs => pairs.sort((a,b)=>a[1]-b[1]).map(([key])=>key);
+  return {owned,manual,wishes,planOrder:sortedKeys(planRanks),activeOrder:sortedKeys(playingRanks),hasPlans:header.length >= 4,hasLists:header.length >= 5};
 }
 function loadCsvData(data, name, handle, diskText) {
   resolvingRows.clear();
   trashRows.clear();
   plannedExitRows.clear();
+  collectionExitRows.clear();
   for (const cancel of playingExitAnimations.values()) cancel();
   playingExitAnimations.clear();
   showPlayingFeedback('');
@@ -400,7 +423,8 @@ function loadCsvData(data, name, handle, diskText) {
   dirty = false;
   for (const id of Object.keys(progress)) delete progress[id];
   planned.clear();
-  plannedOrder.length=0;
+  plannedOrder.splice(0,plannedOrder.length,...data.planOrder);
+  playingOrder.splice(0,playingOrder.length,...data.activeOrder);
   games.length = 0;
   visibleGames.length = 0;
   for (const {id,system,title,status,plan,access} of data.owned) {
@@ -411,6 +435,8 @@ function loadCsvData(data, name, handle, diskText) {
     if (plan) planned.add(id);
   }
   extraPlaying.splice(0,extraPlaying.length,...data.manual);
+  plannedOrder.splice(0,plannedOrder.length,...getPlannedGames(true).map(planKey));
+  playingOrder.splice(0,playingOrder.length,...getPlayingGames(true).map(planKey));
   wishlist.splice(0,wishlist.length,...data.wishes);
   visiblePlatforms.splice(0,visiblePlatforms.length,...new Set(visibleGames.map(g => g.system)));
   const otherPlatforms = [...new Set([...visiblePlatforms,...[...extraPlaying,...wishlist].map(([,s]) => s).filter(s => s && isVisibleSystem(s))])];
@@ -432,7 +458,6 @@ function loadCsvData(data, name, handle, diskText) {
   byId('stats-tab').disabled = false;
   csvExport.disabled = false;
   renderWishes();
-  renderManualGames();
   renderDashboard();
   showView();
   const formatNote = byId('csv-format-note');
@@ -609,7 +634,6 @@ function showPlayingFeedback(message,undo=null,restoredGame=null,restoredPlan=nu
   },playingMessageWindowMs);
 }
 function refreshPlayingLists() {
-  renderManualGames();
   renderDashboard();
   renderGames();
 }
@@ -617,13 +641,16 @@ function snapshotGame(game) {
   const state = stateOf(game);
   const access = accessOf(game);
   const queued = isPlanned(game);
-  const index = plannedOrder.indexOf(planKey(game));
+  const key=planKey(game);
+  const index = plannedOrder.indexOf(key), playingIndex=playingOrder.indexOf(key);
   return () => {
     setAccess(game,access);
     if (game.manual) game.manual[2] = state;
     else progress[game.id] = state;
     setPlanned(game,queued,false);
-    if (queued && index >= 0) plannedOrder.splice(index,0,planKey(game));
+    if (queued && index >= 0) plannedOrder.splice(index,0,key);
+    placePlayingGame(game);
+    if (state === 'playing' && playingIndex >= 0) playingOrder.splice(playingIndex,0,key);
   };
 }
 byId('playing-undo').addEventListener('click',() => {
@@ -694,7 +721,7 @@ function playTrashAnimation(row,button,finish) {
     ghost.remove();
   };
 }
-function collapsePlayingRow(row,finish,fromPlan=false) {
+function collapsePlayingRow(row,finish,fromPlan=false,collectionEnd=null) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof row.animate !== 'function') {
     finish();
     return null;
@@ -705,7 +732,7 @@ function collapsePlayingRow(row,finish,fromPlan=false) {
   const numberOf = key => Number.parseFloat(style[key]) || 0;
   const last = fromPlan ? plannedExitRows.size === 1 && !getPlannedGames().length
     : trashRows.size + resolvingRows.size === 1 && !listedGames().some(game => stateOf(game) === 'playing');
-  const endHeight = last ? Math.min(height,(numberOf('lineHeight') || 24) + numberOf('paddingTop') + numberOf('paddingBottom')) : 0;
+  const endHeight = collectionEnd ?? (last ? Math.min(height,(numberOf('lineHeight') || 24) + numberOf('paddingTop') + numberOf('paddingBottom')) : 0);
   const start = {
     height:height+'px',paddingTop:style.paddingTop,paddingBottom:style.paddingBottom,
     borderTopWidth:style.borderTopWidth,borderBottomWidth:style.borderBottomWidth,
@@ -735,60 +762,51 @@ function makeTrashButton(description) {
   button.title = description;
   return button;
 }
-function collectionRemoveButton(game,playingRow=null) {
-  const button = playingRow ? makeTrashButton('Aus der Sammlung entfernen') : document.createElement('button');
-  if (!playingRow) {
-    button.type = 'button';
-    button.className = 'collection-remove';
-    button.textContent = '×';
-    button.title = 'Aus der Sammlung entfernen';
-  }
+function collectionRemoveButton(game,playingRow=null,collectionRow=null,collectionGroup=null) {
+  const row=playingRow || collectionRow;
+  const exitSet=playingRow ? trashRows : collectionExitRows;
+  const button = makeTrashButton('Aus der Sammlung entfernen');
   button.setAttribute('aria-label',game.title + ' auf ' + game.system + ' aus der Sammlung entfernen');
   button.addEventListener('click', () => {
     const source = game.manual ? extraPlaying : games;
     const index = game.manual ? source.indexOf(game.manual) : source.findIndex(item => item.id === game.id);
-    if (index < 0 || (!playingRow && !window.confirm('„' + game.title + '“ (' + game.system + ') aus der Sammlung und dem Archiv entfernen? Der Spielstand dieses Eintrags wird ebenfalls entfernt.'))) return;
+    if (index < 0 || !row || exitSet.has(row)) return;
     const restore = snapshotGame(game);
     const wasPlaying = stateOf(game) === 'playing';
     const visibleIndex = game.manual ? -1 : visibleGames.findIndex(item => item.id === game.id);
-    if (playingRow) {
-      trashRows.add(playingRow);
-      for (const control of playingRow.querySelectorAll('button')) control.disabled = true;
-    }
+    exitSet.add(row);
+    for (const control of row.querySelectorAll('button,select')) control.disabled = true;
     source.splice(index,1);
     if (!game.manual) {
       if (visibleIndex >= 0) visibleGames.splice(visibleIndex,1);
       delete progress[game.id];
     }
     setPlanned(game,false);
+    placePlayingGame(game);
     saveCsv();
     showPlayingFeedback(game.title + ' entfernt.',() => {
-      if (playingRow) {
-        trashRows.delete(playingRow);
-        playingExitAnimations.get(playingRow)?.();
-        playingExitAnimations.delete(playingRow);
-      }
+      exitSet.delete(row);
+      playingExitAnimations.get(row)?.();
+      playingExitAnimations.delete(row);
       source.splice(index,0,game.manual || game);
       if (visibleIndex >= 0) visibleGames.splice(visibleIndex,0,game);
       restore();
     },wasPlaying ? game : null);
-    if (playingRow) {
-      const cancel = playTrashAnimation(playingRow,button,() => {
-        if (!trashRows.has(playingRow)) return;
-        const cancelCollapse = collapsePlayingRow(playingRow,() => {
-          playingExitAnimations.delete(playingRow);
-          if (!trashRows.delete(playingRow)) return;
-          playingRow.remove();
-          if (!trashRows.size && !resolvingRows.size) refreshPlayingLists();
-          if (document.activeElement === document.body || document.activeElement === button) byId('playing-title').focus({preventScroll:true});
-        });
-        if (cancelCollapse) playingExitAnimations.set(playingRow,cancelCollapse);
-      });
-      playingExitAnimations.set(playingRow,cancel);
-    } else {
-      refreshPlayingLists();
-      byId('results').focus({preventScroll:true});
-    }
+    const cancel = playTrashAnimation(row,button,() => {
+      if (!exitSet.has(row)) return;
+      const lastInGroup = collectionGroup && collectionGroup.querySelectorAll('.row').length === 1;
+      const collapseTarget = lastInGroup ? collectionGroup : row;
+      const emptySpace = lastInGroup && groups.querySelectorAll('.group').length === 1 ? 24 : 0;
+      const cancelCollapse = collapsePlayingRow(collapseTarget,() => {
+        playingExitAnimations.delete(row);
+        if (!exitSet.delete(row)) return;
+        collapseTarget.remove();
+        if (!trashRows.size && !resolvingRows.size && !collectionExitRows.size) refreshPlayingLists();
+        if (document.activeElement === document.body || document.activeElement === button) byId(playingRow?'playing-title':'results').focus({preventScroll:true});
+      },false,playingRow ? null : emptySpace);
+      if(cancelCollapse) playingExitAnimations.set(row,cancelCollapse);
+    });
+    playingExitAnimations.set(row,cancel);
   });
   return button;
 }
@@ -915,7 +933,6 @@ function renderShortlist(id, items, empty) {
           restore();
         },null,game);
         animatePlannedExit(item);
-        renderManualGames();
         renderDashboard(true);
         if(!wasPlaying) spawnPlayingGame(game,firstHeight);
       });
@@ -944,8 +961,7 @@ function renderShortlist(id, items, empty) {
   }
 }
 function renderDashboard(keepPlanned=false) {
-  renderShortlist('currently-playing',visibleGames.filter(game => stateOf(game) === 'playing'),
-    extraPlaying.some(entry => isVisibleSystem(entry[1]) && stateOf(asManualGame(entry)) === 'playing') ? '' : 'Du spielst gerade kein Spiel.');
+  renderShortlist('currently-playing',getPlayingGames(),'Du spielst gerade kein Spiel.');
   if (!keepPlanned && !plannedExitRows.size) renderPlannedList();
 }
 function renderPlannedList() {
@@ -955,7 +971,7 @@ function manualTitleKey(title,system) {
   return JSON.stringify([searchText(title),system || '']);
 }
 function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,manual=false}) {
-  const list = byId(listId);
+  const list = manual ? null : byId(listId);
   const form = byId(formId);
   const feedback = byId(feedbackId);
   function showFeedback(message) {
@@ -963,31 +979,24 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
     feedback.textContent = message;
   }
   function render() {
+    if (!list) return;
     list.replaceChildren();
-    for (const [index,entry] of entries.entries()) {
-      const [title,system] = entry;
-      if (!isVisibleSystem(system) || (manual && stateOf(asManualGame(entry)) !== 'playing')) continue;
+    for (const [index,[title,system]] of entries.entries()) {
+      if (!isVisibleSystem(system)) continue;
       const item = document.createElement('li');
       addGameLabel(item,title,system);
-      if (manual) {
-        const game = asManualGame(entry);
-        const actions = playingActions(game,item);
-        actions.append(collectionRemoveButton(game,item));
-        item.append(actions);
-      } else {
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.textContent = '×';
-        remove.setAttribute('aria-label',title + (system ? ' für ' + system : '') + ' ' + removeLabel);
-        remove.addEventListener('click', () => {
-          entries.splice(index,1);
-          showFeedback(title + ' entfernt.');
-          render();
-          onChange?.();
-          (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? form.elements.title).focus();
-        });
-        item.append(remove);
-      }
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label',title + (system ? ' für ' + system : '') + ' ' + removeLabel);
+      remove.addEventListener('click', () => {
+        entries.splice(index,1);
+        showFeedback(title + ' entfernt.');
+        render();
+        onChange?.();
+        (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? form.elements.title).focus();
+      });
+      item.append(remove);
       list.append(item);
     }
   }
@@ -1032,8 +1041,10 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
     const entry = manual ? [title,system,gameStatus,access,wantsPlan] : [title,system];
     entries.push(entry);
     if (manual && wantsPlan) setPlanned(asManualGame(entry),true);
+    if (manual && gameStatus === 'playing') placePlayingGame(asManualGame(entry),true);
     if (manual) showPlayingFeedback(title + (wantsPlan ? ' vorgemerkt.' : ' hinzugefügt.'),() => {
       setPlanned(asManualGame(entry),false);
+      placePlayingGame(asManualGame(entry));
       const index = entries.indexOf(entry);
       if (index >= 0) entries.splice(index,1);
     });
@@ -1283,8 +1294,8 @@ const renderWishes = editableList({
   listId:'wishes',formId:'wish-form',feedbackId:'wish-feedback',entries:wishlist,
   removeLabel:'von der Wunschliste entfernen',onChange:saveCsv
 });
-const renderManualGames = editableList({
-  listId:'extra-playing',formId:'playing-form',feedbackId:'playing-feedback',entries:extraPlaying,manual:true,
+editableList({
+  formId:'playing-form',feedbackId:'playing-feedback',entries:extraPlaying,manual:true,
   removeLabel:'aus „Wird gerade gespielt“ entfernen',onChange:() => {
     renderDashboard();
     renderGames();
@@ -1377,7 +1388,6 @@ function renderGames() {
           setGameState(game,next);
           showPlayingFeedback(game.title + (next === 'unplayed' ? ' zurückgesetzt.' : ' · ' + state.label),restore,previousStatus === 'playing' ? game : null);
           labelStatus();
-          renderManualGames();
           renderDashboard();
           if (next === 'playing') spawnPlayingGame(game,startHeight);
           if (statusFilter.value && statusFilter.value !== next) {
@@ -1409,7 +1419,7 @@ function renderGames() {
         if(queued) spawnPlannedGame(game,initial);
       });
       buttons.append(plan);
-      buttons.append(collectionRemoveButton(game));
+      buttons.append(collectionRemoveButton(game,null,row,section));
       row.append(title,buttons);
       section.append(row);
     }
