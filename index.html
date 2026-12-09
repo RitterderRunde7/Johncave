@@ -41,6 +41,13 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .now-actions button{min-height:44px;font-size:.81rem;padding:6px 10px}
 .now-actions .now-finished{border-color:#327a52;color:#80f0a2;background:#163529}
 .now-actions .now-abandoned{border-color:#784650;color:#ffb5bd;background:#351f2a}
+.now-result-badge{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.35rem .65rem;border:1px solid currentColor;border-radius:10px;font-size:.81rem;font-weight:750;color:var(--now-color);background:var(--panel)}
+.now-result-icon{font-size:1.04rem;line-height:1}
+.desk-list li.now-resolved{padding-inline:.5rem;border-radius:10px;animation:nowResolve 680ms ease both}
+.desk-list li.now-resolved--finished{--now-color:#7bffa7;--now-glow:#2fe27b47}
+.desk-list li.now-resolved--abandoned{--now-color:#ff8b96;--now-glow:#f130494d}
+@keyframes nowResolve{0%{opacity:1;background:transparent;transform:translateX(0)} 20%,57%{opacity:1;background:var(--now-glow);box-shadow:inset 3px 0 var(--now-color);transform:translateX(0)} 100%{opacity:0;background:var(--now-glow);transform:translateX(9px)}}
+@media(prefers-reduced-motion:reduce){.desk-list li.now-resolved{animation:none;background:var(--now-glow);box-shadow:inset 3px 0 var(--now-color)}}
 .manual-badge{display:block;color:var(--muted);font-size:.77rem}
 @media(max-width:540px){#currently-playing li,#extra-playing li{display:grid;grid-template-columns:1fr;padding:9px 0}.now-actions{justify-content:flex-start}}
 .desk-list small{display:block;color:var(--muted)}
@@ -213,6 +220,7 @@ let pendingCsvWrite = Promise.resolve();
 let csvRevision = 0;
 let dirty = false;
 let loadingCsv = false;
+const resolvingRows = new Set();
 
 function csvField(value) {
   return /[;"\r\n]/.test(value) ? '"' + value.replaceAll('"','""') + '"' : value;
@@ -279,6 +287,7 @@ function readCsv(contents) {
   return {owned,manual,wishes,hasPlans:header.length >= 4,hasLists:header.length >= 5};
 }
 function loadCsvData(data, name, handle, diskText) {
+  resolvingRows.clear();
   csvFile = handle;
   csvName = name;
   lastDiskText = diskText.replace(/^\uFEFF/,'');
@@ -459,7 +468,7 @@ function showGame(game) {
   renderGames();
   search.focus();
 }
-function playingActions(game) {
+function playingActions(game,row) {
   const box = document.createElement('span');
   box.className = 'now-actions';
   for (const [state, label] of [['finished','Durchgespielt'],['abandoned','Abbrechen']]) {
@@ -469,14 +478,37 @@ function playingActions(game) {
     button.textContent = label;
     button.setAttribute('aria-label',game.title + ': ' + (state === 'finished' ? 'als durchgespielt markieren' : 'als abgebrochen markieren'));
     button.addEventListener('click', () => {
+      if (resolvingRows.has(row)) return;
+      resolvingRows.add(row);
+      const hadFocus = row.contains(document.activeElement);
       setGameState(game,state);
-      renderManualGames();
-      renderDashboard();
       renderGames();
       const feedback = byId('playing-feedback');
       feedback.hidden = false;
       feedback.textContent = game.title + (state === 'finished' ? ' als durchgespielt markiert.' : ' als abgebrochen markiert.');
-      byId('playing-title').focus();
+      const badge = document.createElement('span');
+      badge.className = 'now-result-badge';
+      const icon = document.createElement('span');
+      icon.className = 'now-result-icon';
+      icon.setAttribute('aria-hidden','true');
+      icon.textContent = state === 'finished' ? '✓' : '×';
+      badge.append(icon,state === 'finished' ? 'Durchgespielt' : 'Abgebrochen');
+      box.replaceChildren(badge);
+      row.classList.add('now-resolved','now-resolved--' + state);
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const finish = () => {
+        if (!resolvingRows.delete(row)) return;
+        row.remove();
+        if (!resolvingRows.size) {
+          renderManualGames();
+          renderDashboard();
+        }
+        if (hadFocus && document.activeElement === document.body) byId('playing-title').focus({preventScroll:true});
+      };
+      if (!reduced) row.addEventListener('animationend',event => {
+        if (event.target === row && event.animationName === 'nowResolve') finish();
+      },{once:true});
+      setTimeout(finish,reduced ? 330 : 740);
     });
     box.append(button);
   }
@@ -499,7 +531,7 @@ function renderShortlist(id, items, empty) {
     button.setAttribute('aria-label',game.title + ' in der Sammlung anzeigen');
     button.addEventListener('click', () => showGame(game));
     if (id === 'currently-playing') {
-      const actions = playingActions(game);
+      const actions = playingActions(game,item);
       actions.append(button);
       item.append(actions);
     } else item.append(button);
@@ -542,7 +574,7 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
       });
       if (manual) {
         remove.title = 'Manuellen Eintrag löschen';
-        const actions = playingActions(asManualGame(entry));
+        const actions = playingActions(asManualGame(entry),item);
         actions.append(remove);
         item.append(actions);
       } else item.append(remove);
