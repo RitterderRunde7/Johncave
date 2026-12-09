@@ -196,7 +196,6 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .duplicate-actions .duplicate-primary{color:#d9ecff;border-color:#587ea9;background:#28405b}
 @media(max-width:375px){.duplicate-panel{padding:16px}.duplicate-actions button{flex:1 1 130px}}
 #groups.search-scroll-stable{min-block-size:var(--search-runway,0px);overflow-anchor:none}
-.playing-access-note{margin:.45rem 0 0;color:#e5bc9b;font-size:.84rem}
 </style>
 </head>
 <body><main>
@@ -222,10 +221,9 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <label>Spiel<input name="title" required maxlength="120"></label>
 <label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
 <label>Spielstatus<select id="playing-status" name="gameStatus"><option value="" selected>Kein Status</option><option value="playing">Wird gespielt</option><option value="finished">Durchgespielt</option><option value="abandoned">Abgebrochen</option><option value="planned">Als Nächstes</option></select></label>
-<label>Besitzart<select id="playing-access" name="access" required aria-describedby="playing-access-note"><option value="">Auswählen</option><option>Physisch</option><option>Digital</option><option>Abozugang</option></select></label>
+<label>Besitzart<select id="playing-access" name="access" required><option value="">Auswählen</option><option>Physisch</option><option>Digital</option><option>Abozugang</option></select></label>
 <button type="submit">Hinzufügen</button>
 </form>
-<p id="playing-access-note" class="playing-access-note" role="status" hidden></p>
 <div id="playing-feedback" class="playing-feedback" hidden>
 <span id="playing-feedback-text" role="status"></span>
 <button id="playing-undo" type="button" class="playing-undo" aria-label="Rückgängig" title="Rückgängig" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 4-6.3A8 8 0 0 1 20 13M4 8.5v5h5"/></svg></button>
@@ -648,18 +646,14 @@ csvExport.addEventListener('click', () => {
 function options(select, choices) {
   for (const [value,name] of choices) select.add(new Option(name,value));
 }
-function syncPlayingAccessOptions(showReset=false) {
+function syncPlayingAccessOptions() {
   const form=byId('playing-form');
   const system=form.elements.platform.value, select=form.elements.access;
   const previous=select.value;
   const allowed=availableAccessChoices(system);
   select.replaceChildren();
   options(select,[['','Auswählen'],...allowed.map(value=>[value,value])]);
-  const reset=previous===subscriptionChoice&&!allowed.includes(subscriptionChoice);
   select.value=allowed.includes(previous) ? previous : '';
-  const note=byId('playing-access-note');
-  note.hidden=!showReset || !reset;
-  note.textContent=note.hidden ? '' : 'Für diese Plattform gibt es hier keinen Abozugang. Bitte Physisch oder Digital auswählen.';
 }
 
 const subtitleTitles = new Map([["Final Fantasy", "Resonance"], ["Final Fantasy VII", "Rebirth"], ["Final Fantasy VII", "Remake Intergrade"], ["Final Fantasy VII", "Remake"], ["BioShock", "Infinite"], ["Darksiders", "Genesis"], ["Elden Ring", "Nightreign"], ["God of War", "Ragnarök"], ["Gran Turismo", "Sport"], ["Halo", "Infinite"], ["Hitman", "World of Assassination"], ["Metal Gear", "Survive"], ["Metro", "Exodus"], ["Monster Hunter", "Wilds"], ["Persona 5", "Royal"], ["Persona 4", "Golden"], ["Resident Evil", "Requiem"], ["Resident Evil", "Village"], ["Resident Evil 7", "biohazard"], ["Pokémon", "Karmesin"], ["Pokémon", "Leuchtende Perle"], ["Fire Emblem", "Engage"], ["Fire Emblem", "Warriors"], ["Metroid", "Dread"], ["Super Mario", "Odyssey"], ["Super Mario Bros.", "Wonder"], ["Super Smash Bros.", "Ultimate"], ["Hollow Knight", "Silksong"], ["Assassin’s Creed", "Mirage"], ["Assassin’s Creed", "Shadows"], ["Assassin’s Creed", "Valhalla"], ["Assassin’s Creed", "Odyssey"], ["Assassin’s Creed", "Origins"], ["Assassin’s Creed", "Syndicate"], ["Assassin’s Creed", "Unity"], ["Call of Duty", "Modern Warfare"], ["Call of Duty", "Black Ops"], ["Call of Duty", "Advanced Warfare"], ["Call of Duty", "Infinite Warfare"], ["Call of Duty", "Vanguard"], ["Call of Duty", "Ghosts"], ["Rayman", "Origins"], ["Star Wars Jedi", "Survivor"], ["Star Wars Jedi", "Fallen Order"]].map(([series,subtitle]) => [series + " " + subtitle,[series,subtitle]]));
@@ -1575,12 +1569,7 @@ roulettePlatform.addEventListener('change',()=>{
   rouletteResult.textContent=count?count+' ungespielte Spiele zur Auswahl.':'Für diese Auswahl gibt es keine ungespielten Spiele.';
 });
 
-byId('playing-platform').addEventListener('change',()=>syncPlayingAccessOptions(true));
-byId('playing-access').addEventListener('change',()=>{
-  const note=byId('playing-access-note');
-  note.hidden=true;
-  note.textContent='';
-});
+byId('playing-platform').addEventListener('change',syncPlayingAccessOptions);
 const renderWishes = editableList({
   listId:'wishes',formId:'wish-form',feedbackId:'wish-feedback',entries:wishlist,
   removeLabel:'von der Wunschliste entfernen',onChange:saveCsv
