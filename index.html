@@ -109,7 +109,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .disc-total{font-weight:750;margin:0 0 8px;color:var(--text)}
 .ff-list{background:#121923}
 .ff-list li small{margin-left:8px;color:var(--muted)}
-.roulette{display:grid;grid-template-columns:minmax(130px,250px) 1fr;gap:clamp(16px,4vw,36px);align-items:center}
+.roulette{position:relative;display:grid;grid-template-columns:minmax(130px,250px) 1fr;gap:clamp(16px,4vw,36px);align-items:center}
 .roulette-controls{min-width:0}
 .roulette-controls button{margin-top:8px}
 .wheel-frame{position:relative;margin:16px 8px;isolation:isolate;aspect-ratio:1;border-radius:50%;background:#10141e;box-shadow:0 10px 24px #080a0f,0 0 0 1px #66547e;container-type:inline-size}
@@ -130,10 +130,10 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 @keyframes wheelHub{to{color:#fff4d1;box-shadow:0 0 12px #ecad69a0,inset 0 0 0 3px #785a74}}
 .wheel-pointer{position:absolute;z-index:5;top:-3%;left:44.5%;width:11%;height:17%;pointer-events:none;transform-origin:50% 12%;filter:drop-shadow(0 2px 2px #160c17)}
 .wheel-pointer svg{display:block;width:100%;height:100%;overflow:visible}
-.roulette-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.roulette-actions #spin{border-color:#ad8053;color:#ffe4ad;background:linear-gradient(145deg,#633c55,#322849)}
-.roulette-actions #wheel-sound{min-width:44px;min-height:44px;display:inline-grid;place-items:center;padding:0;border-color:transparent;color:var(--muted);background:transparent}
-.roulette-actions #wheel-sound:hover{color:var(--text);background:#ffffff0b}
+.roulette #wheel-sound{position:absolute;inset-block-start:8px;inset-inline-end:8px;z-index:6;min-width:44px;min-height:44px;display:inline-grid;place-items:center;padding:0;border-color:transparent;color:var(--muted);background:transparent}
+.roulette #wheel-sound:hover{color:var(--text);background:#ffffff0b}
+#wheel:focus-visible{outline:2px solid #ffe4ad;outline-offset:4px}
+#roulette-result:empty{margin:0}
 #wheel-sound svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 #wheel-sound[aria-pressed=true] .speaker-off,#wheel-sound[aria-pressed=false] .speaker-on{display:none}
 .planned-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -244,15 +244,15 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <section class="desk-card" aria-labelledby="planned-title"><h2 id="planned-title">Als Nächstes</h2><ul id="planned-games" class="desk-list"></ul></section>
 </div>
 <section class="desk-card roulette" aria-labelledby="roulette-title">
+<button type="button" id="wheel-sound" aria-pressed="true" aria-label="Klickton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.3 9h3.8l4.7-4v14l-4.7-4H3.3z"/><path class="speaker-on" d="M15.5 9.2a4 4 0 0 1 0 5.6m2.8-8.5a8 8 0 0 1 0 11.4"/><path class="speaker-off" d="m15.7 9.5 5 5m0-5-5 5"/></svg></button>
 <div id="wheel-frame" class="wheel-frame">
-<div id="wheel" class="wheel" aria-hidden="true"></div><div id="wheel-lamps" class="wheel-lamps" aria-hidden="true"></div>
+<div id="wheel" class="wheel" role="button" tabindex="0" aria-label="Glücksrad drehen" aria-disabled="false"></div><div id="wheel-lamps" class="wheel-lamps" aria-hidden="true"></div>
 <span class="wheel-hub" aria-hidden="true">✦</span>
 <div id="wheel-pointer" class="wheel-pointer" aria-hidden="true"><svg viewBox="0 0 30 42"><path d="M5 8Q5 4 9 4h12q4 0 4 4l-2.5 12L15 39 7.5 20Z" fill="#ffd47f" stroke="#7f512c" stroke-width="2"/><path d="m15 16 6-7-2 12-4 12Z" fill="#d36881"/><circle cx="15" cy="8" r="3" fill="#fff3c9" stroke="#a06d40"/></svg></div>
 </div>
 <div class="roulette-controls"><h2 id="roulette-title">Spiele-Roulette</h2>
 <label>Plattform<select id="roulette-platform"><option value="">Alle Plattformen</option></select></label>
-<div class="roulette-actions"><button type="button" id="spin">Drehen</button><button type="button" id="wheel-sound" aria-pressed="true" aria-label="Klickton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.3 9h3.8l4.7-4v14l-4.7-4H3.3z"/><path class="speaker-on" d="M15.5 9.2a4 4 0 0 1 0 5.6m2.8-8.5a8 8 0 0 1 0 11.4"/><path class="speaker-off" d="m15.7 9.5 5 5m0-5-5 5"/></svg></button></div>
-<p id="roulette-result" role="status">Dreh die Scheibe mit dem Finger oder drück auf „Drehen“.</p>
+<p id="roulette-result" role="status"></p>
 </div>
 </section>
 </div>
@@ -529,7 +529,7 @@ function loadCsvData(data, name, handle, diskText) {
   statsResultOnly = false;
   byId('subtitle').textContent = visibleGames.length + ' Einträge auf ' + visiblePlatforms.length + ' Plattformen';
   resetWheel();
-  rouletteResult.textContent = 'Dreh die Scheibe mit dem Finger oder drück auf „Drehen“.';
+  rouletteResult.textContent = '';
   byId('csv-empty').hidden = true;
   byId('stats-tab').disabled = false;
   csvExport.disabled = false;
@@ -1342,7 +1342,6 @@ const wheel = byId('wheel');
 const wheelFrame = byId('wheel-frame');
 const wheelPointer = byId('wheel-pointer');
 const wheelSound = byId('wheel-sound');
-const spin = byId('spin');
 const roulettePlatform = byId('roulette-platform');
 const rouletteResult = byId('roulette-result');
 let angle = 0;
@@ -1447,7 +1446,7 @@ function drawWheel(withClicks=false){
 }
 function resetWheel(){
   spinGeneration++; active=false; dragging=null; angle=0; previousPeg=null;
-  spin.disabled=false; roulettePlatform.disabled=false;
+  wheel.setAttribute('aria-disabled','false'); roulettePlatform.disabled=false;
   wheelFrame.classList.remove('is-spinning');
   rouletteResult.classList.remove('roulette-hit');
   pointerMotion?.cancel();
@@ -1501,7 +1500,7 @@ function coast(velocity){
   const initialAngle=angle;
   const started=performance.now(), generation=++spinGeneration;
   const reduced=reducedWheelMotion();
-  active=true;spin.disabled=true;roulettePlatform.disabled=true;
+  active=true;wheel.setAttribute('aria-disabled','true');roulettePlatform.disabled=true;
   wheelFrame.classList.add('is-spinning');
   rouletteResult.classList.remove('roulette-hit');
   rouletteResult.textContent='Das Rad dreht sich …';
@@ -1526,7 +1525,7 @@ function coast(velocity){
       showPlayingFeedback(winner.title + ' vom Glücksrad vorgemerkt.',restore);
       spawnPlannedGame(winner,initial);
     }
-    active=false;spin.disabled=false;roulettePlatform.disabled=false;
+    active=false;wheel.setAttribute('aria-disabled','false');roulettePlatform.disabled=false;
     wheelFrame.classList.remove('is-spinning');
   }
   if(reduced) tick(started); else requestAnimationFrame(tick);
@@ -1539,11 +1538,15 @@ wheel.addEventListener('pointerdown',event=>{
   if(active || dragging || event.button!==0)return;
   enableWheelAudio();
   previousPeg=Math.floor(angle/pegStep + 1e-8);
-  dragging={id:event.pointerId,angle:pointerAngle(event),at:event.timeStamp,velocity:0,distance:0,turn:0};
+  dragging={id:event.pointerId,angle:pointerAngle(event),at:event.timeStamp,velocity:0,distance:0,turn:0,x:event.clientX,y:event.clientY,moved:false};
   wheel.setPointerCapture(event.pointerId);
 });
 wheel.addEventListener('pointermove',event=>{
   if(dragging?.id!==event.pointerId)return;
+  if(!dragging.moved){
+    if(Math.hypot(event.clientX-dragging.x,event.clientY-dragging.y)<5)return;
+    dragging.moved=true;
+  }
   const next=pointerAngle(event);
   const delta=wrapAngle(next-dragging.angle+Math.PI)-Math.PI;
   const seconds=Math.max(.008,(event.timeStamp-dragging.at)/1000);
@@ -1554,15 +1557,22 @@ wheel.addEventListener('pointermove',event=>{
 });
 wheel.addEventListener('pointerup',event=>{
   if(dragging?.id!==event.pointerId)return;
-  const {velocity,distance,at,turn}=dragging;
+  const {velocity,distance,at,turn,moved,x,y}=dragging;
   dragging=null;
+  if(!moved&&Math.hypot(event.clientX-x,event.clientY-y)<5){spinFromWheel();return;}
   if(distance<.12)return;
   const speed=Math.min(38,Math.abs(velocity)*1.8*Math.exp(-(event.timeStamp-at)/180));
   coast((Math.sign(velocity)||Math.sign(turn)||1)*Math.max(3,speed));
 });
 wheel.addEventListener('pointercancel',()=>{dragging=null;});
 wheel.addEventListener('lostpointercapture',()=>{dragging=null;});
-spin.addEventListener('click',()=>{if(!active&&!dragging){enableWheelAudio();coast(24+Math.random()*7);}});
+function spinFromWheel(){if(!active&&!dragging){enableWheelAudio();coast(24+Math.random()*7);}}
+wheel.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  event.preventDefault();
+  if(!event.repeat)spinFromWheel();
+});
+wheel.addEventListener('click',event=>{if(event.detail===0)spinFromWheel();});
 roulettePlatform.addEventListener('change',()=>{
   const count=pickPool().length;
   rouletteResult.classList.remove('roulette-hit');
