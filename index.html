@@ -179,9 +179,14 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .csv-controls{padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--panel)}
 #csv-empty h1{margin-top:0}
 #csv-format-note{flex-basis:100%}
-.duplicate-dialog{width:min(calc(100% - 32px),440px);max-width:none;box-sizing:border-box;padding:0;border:0;background:transparent;color:var(--text);overflow:visible}
-.duplicate-dialog::backdrop{background:rgba(7,11,19,.68);backdrop-filter:blur(3px)}
-.duplicate-panel{box-sizing:border-box;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:21px;border:1px solid #43506a;border-radius:16px;background:linear-gradient(145deg,#222c40,#171e2b);box-shadow:0 20px 70px #080b14b0}
+.duplicate-dialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:16px;border:0;background:transparent;color:var(--text);overflow:hidden}
+.duplicate-dialog[open]{display:grid;place-items:center}
+.duplicate-dialog::backdrop{background:transparent}
+.duplicate-scrim,.duplicate-scrim:hover,.duplicate-scrim:focus-visible{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:0;outline:0;background:rgba(7,11,19,.68);backdrop-filter:blur(3px);opacity:0;touch-action:manipulation;transition:opacity 190ms ease}
+.duplicate-panel{position:relative;z-index:1;box-sizing:border-box;width:min(100%,440px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:21px;border:1px solid #43506a;border-radius:16px;background:linear-gradient(145deg,#222c40,#171e2b);box-shadow:0 20px 70px #080b14b0;opacity:0;transform:scale(.88);transition:transform 190ms cubic-bezier(.5,0,.8,.45),opacity 190ms ease}
+.duplicate-visible .duplicate-scrim{opacity:1;transition-duration:230ms}
+.duplicate-visible .duplicate-panel{opacity:1;transform:scale(1);transition:transform 230ms cubic-bezier(.18,.75,.22,1),opacity 180ms ease-out}
+@media(prefers-reduced-motion:reduce){.duplicate-dialog .duplicate-panel,.duplicate-dialog .duplicate-scrim{transition:none}}
 .duplicate-kicker{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:#b9c9e8;font-weight:700}
 .duplicate-panel h2{margin:.35rem 0 .55rem;font-size:1.35rem;line-height:1.25;color:var(--text)}
 .duplicate-panel p{margin:0;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;line-height:1.5}
@@ -272,7 +277,8 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 </section>
 </main>
 <dialog id="duplicate-dialog" class="duplicate-dialog" aria-labelledby="duplicate-title" aria-describedby="duplicate-text">
-  <div class="duplicate-panel">
+  <button type="button" class="duplicate-scrim" id="duplicate-scrim" tabindex="-1" aria-hidden="true"></button>
+  <div class="duplicate-panel" id="duplicate-panel">
     <div class="duplicate-kicker">Spielesammlung</div>
     <h2 id="duplicate-title">Spiel bereits vorhanden</h2>
     <p id="duplicate-text"></p>
@@ -1138,39 +1144,43 @@ function openCollectionDuplicateDialog(title,text,action,returnInput) {
   byId('duplicate-title').textContent=title;
   byId('duplicate-text').textContent=text;
   const back=byId('duplicate-back'), confirm=byId('duplicate-confirm');
+  const scrim=byId('duplicate-scrim'), panel=byId('duplicate-panel');
   confirm.hidden=!action;
   confirm.textContent=action || '';
   box.returnValue='';
+  box.classList.remove('duplicate-visible');
   return new Promise(resolve=>{
-    let startedOutside=false;
-    const isOutside=event=>{
-      if (event.target!==box) return false;
-      const r=box.getBoundingClientRect();
-      return event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom;
+    let closing=false, closeTimer;
+    const finish=value=>{
+      if (closing || !box.open) return;
+      closing=true;
+      box.classList.remove('duplicate-visible');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) box.close(value);
+      else closeTimer=setTimeout(()=>box.close(value),195);
     };
-    const start=event=>{ startedOutside=isOutside(event); };
-    const click=event=>{ if (startedOutside&&isOutside(event)) box.close('cancel'); startedOutside=false; };
-    const cancel=event=>{ event.preventDefault(); box.close('cancel'); };
-    const dismiss=()=>box.close('cancel');
-    const accept=()=>{ if (action) box.close('confirm'); };
+    const dismiss=()=>finish('cancel');
+    const cancel=event=>{ event.preventDefault(); dismiss(); };
+    const accept=()=>{ if (action) finish('confirm'); };
     const closed=()=>{
-      box.removeEventListener('pointerdown',start);
-      box.removeEventListener('click',click);
+      clearTimeout(closeTimer);
+      box.classList.remove('duplicate-visible');
       box.removeEventListener('cancel',cancel);
       box.removeEventListener('close',closed);
+      scrim.removeEventListener('click',dismiss);
       back.removeEventListener('click',dismiss);
       confirm.removeEventListener('click',accept);
       const accepted=box.returnValue==='confirm';
       if (!accepted) returnInput.focus({preventScroll:true});
       resolve(accepted);
     };
-    box.addEventListener('pointerdown',start);
-    box.addEventListener('click',click);
     box.addEventListener('cancel',cancel);
     box.addEventListener('close',closed);
+    scrim.addEventListener('click',dismiss);
     back.addEventListener('click',dismiss);
     confirm.addEventListener('click',accept);
     box.showModal();
+    panel.getBoundingClientRect();
+    box.classList.add('duplicate-visible');
     back.focus({preventScroll:true});
   });
 }
