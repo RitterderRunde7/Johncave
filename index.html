@@ -87,9 +87,12 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .media-icon svg .media-card-mark,.media-icon svg .media-card-band,.media-icon svg .media-card-label{stroke:none;fill:currentColor}
 .media-icon svg .media-card-band{fill:var(--media-brand-band,currentColor)}
 .media-icon[data-medium="digital"]{color:#8ed8ee}
-.media-icon[data-medium="abo"]{color:#dbc1fb;inline-size:1.9rem}
-.abo-label{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:.85rem;padding:0 .22rem;border:1px solid currentColor;border-radius:.26rem;background:#2e253e;color:inherit;font:800 .59rem/1 system-ui,sans-serif;letter-spacing:.025em;white-space:nowrap;pointer-events:none}
-.media-icon[data-medium="offen"]{color:var(--muted);opacity:.75}
+.media-icon[data-medium="abo"]{color:#8594a8}
+.wish-actions{display:inline-flex;flex:none;align-items:center;gap:6px}
+.wish-grid li>span:first-child{min-width:0;overflow-wrap:anywhere}
+.wish-format-open{position:relative;display:inline-grid;place-items:center;min-height:28px;padding:2px 6px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--muted);font-size:.68rem;line-height:1.2;white-space:nowrap}
+.wish-format-open:focus-within,.wish-format-open:hover{outline:1px solid currentColor;outline-offset:2px}
+.wish-format-open select{position:absolute;inset:0;inline-size:100%;block-size:100%;padding:0;opacity:0;cursor:pointer}
 .media-icon--editable:focus-within,.media-icon--editable:hover{outline:1px solid currentColor;outline-offset:3px;border-radius:3px;opacity:1}
 .media-icon--editable select{position:absolute;inset:-6px;inline-size:calc(100% + 12px);block-size:calc(100% + 12px);opacity:0;padding:0;cursor:pointer}
 .wish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));column-gap:18px}
@@ -605,7 +608,7 @@ const mediumSilhouettes = {
   umd:'<path class="media-disc-face" d="M20 20H5.5V10a7.25 7.25 0 0 1 14.5 0v10Z"/><circle cx="12.8" cy="10.8" r="4.25"/><circle cx="12.8" cy="10.8" r="1.15"/><path d="M8.5 17h3.8"/>',
   box:'<rect x="4" y="4.5" width="16" height="15" rx="1.8"/><path d="M4.5 9.5h15m-10 4h5"/>',
   digital:'<path d="M12 3.5v10m-3.8-3.8 3.8 3.8 3.8-3.8M4 14.5v4a1.8 1.8 0 0 0 1.8 1.8h12.4a1.8 1.8 0 0 0 1.8-1.8v-4"/>',
-  offen:'<circle cx="12" cy="12" r="8.2" stroke-dasharray="2.4 2.4"/><path d="M9.3 12h5.4"/>'
+  abo:'<g transform="translate(.895 1.427) scale(.88665)" stroke-width="1.748"><path d="M11 20H5.4A2.4 2.4 0 0 1 3 17.6V6.4A2.4 2.4 0 0 1 5.4 4h12.2A2.4 2.4 0 0 1 20 6.4v4.1M3 8.5h17M7 2v4m9-4v4M7.1 12.5h2.5"/><circle cx="17.4" cy="17.2" r="4.65"/><path d="M19.2 14.7c-.35-.24-.81-.35-1.3-.35-1.28 0-2.27 1.17-2.27 2.85s.99 2.85 2.27 2.85c.49 0 .95-.12 1.3-.36M14.4 16.4h3.55m-3.55 1.6h3.2" stroke-width="1.1"/></g>'
 };
 function mediumKind(system,format) {
   if (format==='Digital') return ['digital','Digital · Download'];
@@ -627,44 +630,49 @@ function paintMedium(icon,system,format) {
   else icon.removeAttribute('data-brand');
   icon.setAttribute('aria-label',label);
   icon.title=label;
-  icon.innerHTML=kind==='abo' ? '<span class="abo-label" aria-hidden="true">ABO</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true">'+mediumSilhouettes[kind]+'</svg>';
+  icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+mediumSilhouettes[kind]+'</svg>';
 }
-function mediaBadge(title,system,format,wishEntry=null) {
+function mediaBadge(system,format) {
+  if (!system || !accessChoices.includes(format)) return null;
   const icon=document.createElement('span');
   icon.className='media-icon';
   icon.setAttribute('role','img');
   paintMedium(icon,system,format);
-  if (!wishEntry) return icon;
+  return icon;
+}
+function wishFormatControl(entry,onChange) {
+  const [title,system,format]=entry;
+  const icon=mediaBadge(system,format);
   const wrapper=document.createElement('span');
-  wrapper.className='media-icon media-icon--editable';
+  wrapper.className=icon ? 'media-icon media-icon--editable' : 'wish-format-open';
   const picture=document.createElement('span');
   picture.setAttribute('aria-hidden','true');
-  picture.append(icon);
-  icon.style.marginInlineStart='0';
-  icon.style.verticalAlign='baseline';
+  if (icon) {
+    wrapper.setAttribute('data-medium',mediumKind(system,format)[0]);
+    wrapper.title=mediumKind(system,format)[1]+' · Wunschformat wählen';
+    icon.style.marginInlineStart='0';
+    icon.style.verticalAlign='baseline';
+    picture.append(icon);
+  } else {
+    picture.textContent='Format wählen';
+  }
   const select=document.createElement('select');
-  select.setAttribute('aria-label','Wunschformat für '+title);
-  options(select,[['','Format offen'],...accessChoices.map(v=>[v,v])]);
+  select.setAttribute('aria-label','Wunschformat für '+title+' · '+system);
+  options(select,[['',icon?'Format offen':'Format wählen'],...accessChoices.map(v=>[v,v])]);
   select.value=format || '';
-  const update=() => {
-    paintMedium(icon,system,select.value);
-    wrapper.setAttribute('data-medium',mediumKind(system,select.value)[0]);
-    wrapper.title=mediumKind(system,select.value)[1]+' · Wunschformat wählen';
-  };
   select.addEventListener('change',()=>{
     if (select.value!=='' && !accessChoices.includes(select.value)) return;
-    wishEntry[2]=select.value;
-    update();
+    entry[2]=select.value;
+    onChange(entry);
     saveCsv();
   });
-  update();
   wrapper.append(picture,select);
-  return wrapper;
+  return {wrapper,select,inline:Boolean(icon)};
 }
-function addGameLabel(item,title,system,format,wishEntry=null) {
+function addGameLabel(item,title,system,format,medium=mediaBadge(system,format)) {
   const name = document.createElement('span');
   name.textContent = displayTitle(title);
-  name.append(mediaBadge(title,system,format,wishEntry));
+  if (medium) name.append(medium);
   if (system) {
     const platformLabel = document.createElement('small');
     platformLabel.textContent = system;
@@ -1061,14 +1069,20 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
     feedback.hidden = false;
     feedback.textContent = message;
   }
-  function render() {
+  function render(focusEntry=null) {
     if (!list) return;
     list.replaceChildren();
+    let focusTarget;
     for (const [index,entry] of entries.entries()) {
       const [title,system,format]=entry;
       if (!isVisibleSystem(system)) continue;
       const item = document.createElement('li');
-      addGameLabel(item,title,system,format,entry);
+      const wishControl=system ? wishFormatControl(entry,render) : null;
+      addGameLabel(item,title,system,format,wishControl?.inline ? wishControl.wrapper : null);
+      const actions=document.createElement('span');
+      actions.className='wish-actions';
+      if (wishControl && !wishControl.inline) actions.append(wishControl.wrapper);
+      if (entry===focusEntry) focusTarget=wishControl?.select;
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.textContent = '×';
@@ -1078,11 +1092,13 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,man
         showFeedback(title + ' entfernt.');
         render();
         onChange?.();
-        (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? form.elements.title).focus();
+        (list.children[Math.min(index,list.children.length - 1)]?.querySelector('button') ?? form.elements.title).focus();
       });
-      item.append(remove);
+      actions.append(remove);
+      item.append(actions);
       list.append(item);
     }
+    focusTarget?.focus();
   }
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -1423,8 +1439,8 @@ function renderGames() {
       row.className = 'row';
       const title = document.createElement('span');
       title.textContent = displayTitle(game.title);
-      const medium = mediaBadge(game.title,game.system,accessOf(game));
-      title.append(medium);
+      const medium = mediaBadge(game.system,accessOf(game));
+      if (medium) title.append(medium);
       if (game.manual) {
         const badge = document.createElement('small');
         badge.className = 'manual-badge';
