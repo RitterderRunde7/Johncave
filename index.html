@@ -562,7 +562,7 @@ csvExport.addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([csvText()],{type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = csvName.replace(/\.csv$/i,'') + '-Export.csv';
+  link.download = 'Johncave Archiv.csv';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),5000);
   if (!csvFile) {
