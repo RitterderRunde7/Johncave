@@ -80,7 +80,8 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .media-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;inline-size:1.04rem;block-size:1.04rem;margin-inline-start:.35em;color:#d9caef;vertical-align:-.15em}
 .media-icon svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .media-icon[data-medium="digital"]{color:#8ed8ee}
-.media-icon[data-medium="abo"]{color:#dbc1fb}
+.media-icon[data-medium="abo"]{color:#dbc1fb;inline-size:1.9rem}
+.abo-label{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:.85rem;padding:0 .22rem;border:1px solid currentColor;border-radius:.26rem;background:#2e253e;color:inherit;font:800 .59rem/1 system-ui,sans-serif;letter-spacing:.025em;white-space:nowrap;pointer-events:none}
 .media-icon[data-medium="offen"]{color:var(--muted);opacity:.75}
 .media-icon--editable:focus-within,.media-icon--editable:hover{outline:1px solid currentColor;outline-offset:3px;border-radius:3px;opacity:1}
 .media-icon--editable select{position:absolute;inset:-6px;inline-size:calc(100% + 12px);block-size:calc(100% + 12px);opacity:0;padding:0;cursor:pointer}
@@ -595,7 +596,6 @@ const mediumSilhouettes = {
   umd:'<path d="M20 20H5.5V10a7.25 7.25 0 0 1 14.5 0v10Z"/><circle cx="12.8" cy="10.8" r="4.25"/><circle cx="12.8" cy="10.8" r="1.15"/><path d="M8.5 17h3.8"/>',
   box:'<rect x="4" y="4.5" width="16" height="15" rx="1.8"/><path d="M4.5 9.5h15m-10 4h5"/>',
   digital:'<path d="M12 3.5v10m-3.8-3.8 3.8 3.8 3.8-3.8M4 14.5v4a1.8 1.8 0 0 0 1.8 1.8h12.4a1.8 1.8 0 0 0 1.8-1.8v-4"/>',
-  abo:'<path d="M19.4 9a7.8 7.8 0 0 0-13.2-2L4.1 9m.1-4v4H8m-3.4 6a7.8 7.8 0 0 0 13.2 2l2.1-2m-.1 4v-4H16"/>',
   offen:'<circle cx="12" cy="12" r="8.2" stroke-dasharray="2.4 2.4"/><path d="M9.3 12h5.4"/>'
 };
 function mediumKind(system,format) {
@@ -612,7 +612,7 @@ function paintMedium(icon,system,format) {
   icon.setAttribute('data-medium',kind);
   icon.setAttribute('aria-label',label);
   icon.title=label;
-  icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+mediumSilhouettes[kind]+'</svg>';
+  icon.innerHTML=kind==='abo' ? '<span class="abo-label" aria-hidden="true">ABO</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true">'+mediumSilhouettes[kind]+'</svg>';
 }
 function mediaBadge(title,system,format,wishEntry=null) {
   const icon=document.createElement('span');
