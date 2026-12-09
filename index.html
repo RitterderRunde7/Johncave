@@ -37,6 +37,12 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 .desk-list{list-style:none;padding:0;margin:10px 0 0}
 .desk-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:5px 0;border-bottom:1px solid var(--border)}
 .desk-list li:last-child{border-bottom:0}
+.now-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.now-actions button{min-height:44px;font-size:.81rem;padding:6px 10px}
+.now-actions .now-finished{border-color:#327a52;color:#80f0a2;background:#163529}
+.now-actions .now-abandoned{border-color:#784650;color:#ffb5bd;background:#351f2a}
+.manual-badge{display:block;color:var(--muted);font-size:.77rem}
+@media(max-width:540px){#currently-playing li,#extra-playing li{display:grid;grid-template-columns:1fr;padding:9px 0}.now-actions{justify-content:flex-start}}
 .desk-list small{display:block;color:var(--muted)}
 .wish-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));column-gap:18px}
 .wish-grid li:last-child{border-bottom:1px solid var(--border)}
@@ -107,6 +113,16 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <section id="collection" aria-labelledby="collection-title" hidden>
 <div class="intro"><h1 id="collection-title">Meine Spiele</h1><p id="subtitle"></p></div>
 <div class="dashboard">
+<section class="desk-card" aria-labelledby="playing-title"><h2 id="playing-title" tabindex="-1">Wird gerade gespielt</h2>
+<ul id="currently-playing" class="desk-list"></ul>
+<ul id="extra-playing" class="desk-list" aria-label="Zusätzlich gespielte Titel"></ul>
+<form id="playing-form" class="wish-form">
+<label>Spiel<input name="title" required maxlength="120"></label>
+<label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
+<button>Hinzufügen</button>
+</form>
+<p id="playing-feedback" role="status" hidden></p>
+</section>
 <section class="desk-card" aria-labelledby="wish-title">
 <h2 id="wish-title">Wunschliste</h2>
 <ul id="wishes" class="desk-list wish-grid"></ul>
@@ -118,16 +134,7 @@ body{background:radial-gradient(ellipse at 68% 0%,#252f50 0%,transparent 42rem),
 <p id="wish-feedback" role="status" hidden></p>
 </section>
 <div class="desk-columns">
-<section class="desk-card" aria-labelledby="playing-title"><h2 id="playing-title">Wird gerade gespielt</h2>
-<ul id="currently-playing" class="desk-list"></ul>
-<ul id="extra-playing" class="desk-list" aria-label="Zusätzlich gespielte Titel"></ul>
-<form id="playing-form" class="wish-form">
-<label>Spiel<input name="title" required maxlength="120"></label>
-<label>Plattform<select id="playing-platform" name="platform" required><option value="">Auswählen</option></select></label>
-<button>Hinzufügen</button>
-</form>
-<p id="playing-feedback" role="status" hidden></p>
-</section>
+
 <section class="desk-card" aria-labelledby="planned-title"><h2 id="planned-title">Als Nächstes</h2><ul id="planned-games" class="desk-list"></ul></section>
 </div>
 <section class="desk-card roulette" aria-labelledby="roulette-title">
@@ -183,7 +190,16 @@ const progress = Object.create(null);
 const planned = new Set();
 const wishlist = [];
 const extraPlaying = [];
-const stateOf = game => states.find(state => state.id === progress[game.id])?.id || 'unplayed';
+const stateOf = game => game.manual ? (game.manual[2] || 'playing') : (states.find(state => state.id === progress[game.id])?.id || 'unplayed');
+const asManualGame = entry => ({title:entry[0],system:entry[1],manual:entry});
+function setGameState(game,state) {
+  if (game.manual) game.manual[2] = state;
+  else {
+    progress[game.id] = state;
+    if (state === 'finished' || state === 'abandoned') planned.delete(game.id);
+  }
+  saveCsv();
+}
 const searchText = value => value.toLocaleLowerCase('de').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const csvConnect = byId('csv-connect');
 const csvStatus = byId('csv-status');
@@ -207,7 +223,7 @@ const gameId = (system,title) => JSON.stringify([system,title]);
 const csvHeader = ['Plattform','Titel','Spielstatus','Geplant','Listentyp'];
 function csvText() {
   const rows = games.map(g => [encodeField(g.system),encodeField(g.title),states.find(s => s.id === stateOf(g)).label,planned.has(g.id) ? 'Ja' : 'Nein','Sammlung']);
-  for (const [title,system] of extraPlaying) rows.push([encodeField(system),encodeField(title),'Wird gespielt','Nein','Manuell']);
+  for (const entry of extraPlaying) rows.push([encodeField(entry[1]),encodeField(entry[0]),states.find(s => s.id === stateOf(asManualGame(entry))).label,'Nein','Manuell']);
   for (const [title,system] of wishlist) rows.push([encodeField(system),encodeField(title),'Nicht angefangen','Nein','Wunschliste']);
   return '\uFEFF' + [csvHeader,...rows].map(r => r.map(csvField).join(';')).join('\r\n') + '\r\n';
 }
@@ -251,12 +267,12 @@ function readCsv(contents) {
     if (!title.trim() || (!system && type !== 'Wunschliste') || !['Sammlung','Manuell','Wunschliste'].includes(type)) return null;
     if (header.length >= 3 && !labels.has(status)) return null;
     if (header.length >= 4 && !['Ja','Nein'].includes(plan)) return null;
-    if (type !== 'Sammlung' && (plan !== 'Nein' || labels.get(status) !== (type === 'Manuell' ? 'playing' : 'unplayed'))) return null;
+    if (type !== 'Sammlung' && (plan !== 'Nein' || (type === 'Wunschliste' && labels.get(status) !== 'unplayed'))) return null;
     const id = gameId(system,title);
     const unique = JSON.stringify([type,type === 'Sammlung' ? id : manualTitleKey(title,system)]);
     if (seen.has(unique)) return null;
     seen.add(unique);
-    if (type === 'Manuell') manual.push([title,system]);
+    if (type === 'Manuell') manual.push([title,system,labels.get(status)]);
     else if (type === 'Wunschliste') wishes.push([title,system]);
     else owned.push({id,system,title,status:labels.get(status) || 'unplayed',plan:plan === 'Ja'});
   }
@@ -285,7 +301,9 @@ function loadCsvData(data, name, handle, diskText) {
   const otherPlatforms = [...new Set([...visiblePlatforms,...[...extraPlaying,...wishlist].map(([,s]) => s).filter(s => s && isVisibleSystem(s))])];
   for (const el of [platform,roulettePlatform,byId('wish-platform'),byId('playing-platform')]) {
     el.options.length = 1;
-    const choices = el === platform || el === roulettePlatform ? visiblePlatforms : otherPlatforms;
+    const choices = el === roulettePlatform ? visiblePlatforms : el === platform
+      ? [...new Set([...visiblePlatforms,...extraPlaying.map(([,sys]) => sys).filter(isVisibleSystem)])]
+      : otherPlatforms;
     options(el,choices.map(s => [s,s]));
     el.selectedIndex = 0;
   }
@@ -441,6 +459,29 @@ function showGame(game) {
   renderGames();
   search.focus();
 }
+function playingActions(game) {
+  const box = document.createElement('span');
+  box.className = 'now-actions';
+  for (const [state, label] of [['finished','Durchgespielt'],['abandoned','Abbrechen']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'now-' + state;
+    button.textContent = label;
+    button.setAttribute('aria-label',game.title + ': ' + (state === 'finished' ? 'als durchgespielt markieren' : 'als abgebrochen markieren'));
+    button.addEventListener('click', () => {
+      setGameState(game,state);
+      renderManualGames();
+      renderDashboard();
+      renderGames();
+      const feedback = byId('playing-feedback');
+      feedback.hidden = false;
+      feedback.textContent = game.title + (state === 'finished' ? ' als durchgespielt markiert.' : ' als abgebrochen markiert.');
+      byId('playing-title').focus();
+    });
+    box.append(button);
+  }
+  return box;
+}
 function renderShortlist(id, items, empty) {
   const list = byId(id);
   list.replaceChildren();
@@ -457,19 +498,23 @@ function renderShortlist(id, items, empty) {
     button.textContent = 'Anzeigen';
     button.setAttribute('aria-label',game.title + ' in der Sammlung anzeigen');
     button.addEventListener('click', () => showGame(game));
-    item.append(button);
+    if (id === 'currently-playing') {
+      const actions = playingActions(game);
+      actions.append(button);
+      item.append(actions);
+    } else item.append(button);
     list.append(item);
   }
 }
 function renderDashboard() {
   renderShortlist('currently-playing',visibleGames.filter(game => stateOf(game) === 'playing'),
-    extraPlaying.some(([,system]) => isVisibleSystem(system)) ? '' : 'Du spielst gerade kein Spiel.');
+    extraPlaying.some(entry => isVisibleSystem(entry[1]) && stateOf(asManualGame(entry)) === 'playing') ? '' : 'Du spielst gerade kein Spiel.');
   renderShortlist('planned-games',visibleGames.filter(game => planned.has(game.id)),'Noch kein Spiel vorgemerkt.');
 }
 function manualTitleKey(title,system) {
   return JSON.stringify([searchText(title),system || '']);
 }
-function editableList({listId,formId,feedbackId,entries,removeLabel,onChange}) {
+function editableList({listId,formId,feedbackId,entries,removeLabel,onChange,manual=false}) {
   const list = byId(listId);
   const form = byId(formId);
   const feedback = byId(feedbackId);
@@ -479,8 +524,9 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange}) {
   }
   function render() {
     list.replaceChildren();
-    for (const [index,[title,system]] of entries.entries()) {
-      if (!isVisibleSystem(system)) continue;
+    for (const [index,entry] of entries.entries()) {
+      const [title,system] = entry;
+      if (!isVisibleSystem(system) || (manual && stateOf(asManualGame(entry)) !== 'playing')) continue;
       const item = document.createElement('li');
       addGameLabel(item,title,system);
       const remove = document.createElement('button');
@@ -494,7 +540,12 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange}) {
         onChange?.();
         (list.children[Math.min(index,list.children.length - 1)]?.lastElementChild ?? form.elements.title).focus();
       });
-      item.append(remove);
+      if (manual) {
+        remove.title = 'Manuellen Eintrag löschen';
+        const actions = playingActions(asManualGame(entry));
+        actions.append(remove);
+        item.append(actions);
+      } else item.append(remove);
       list.append(item);
     }
   }
@@ -507,7 +558,18 @@ function editableList({listId,formId,feedbackId,entries,removeLabel,onChange}) {
       showFeedback('Dieses Spiel steht bereits auf der Liste.');
       return;
     }
-    entries.push([title,system]);
+    if (manual) {
+      const existing = games.find(game => manualTitleKey(game.title,game.system) === manualTitleKey(title,system));
+      if (existing) {
+        setGameState(existing,'playing');
+        showFeedback(title + ' wird jetzt gespielt.');
+        form.reset();
+        renderDashboard();
+        renderGames();
+        return;
+      }
+    }
+    entries.push(manual ? [title,system,'playing'] : [title,system]);
     showFeedback(title + ' hinzugefügt.');
     form.reset();
     render();
@@ -622,9 +684,10 @@ const renderWishes = editableList({
   removeLabel:'von der Wunschliste entfernen',onChange:saveCsv
 });
 const renderManualGames = editableList({
-  listId:'extra-playing',formId:'playing-form',feedbackId:'playing-feedback',entries:extraPlaying,
+  listId:'extra-playing',formId:'playing-form',feedbackId:'playing-feedback',entries:extraPlaying,manual:true,
   removeLabel:'aus „Wird gerade gespielt“ entfernen',onChange:() => {
     renderDashboard();
+    renderGames();
     saveCsv();
   }
 });
@@ -633,7 +696,8 @@ options(statusFilter, states.map(state => [state.id,state.label]));
 function renderGames() {
   byId('clear-search').hidden = !search.value;
   const terms = searchText(search.value).split(' ').filter(Boolean);
-  const matches = visibleGames.filter(game =>
+  const allListed = [...visibleGames,...extraPlaying.map(asManualGame).filter(game => isVisibleSystem(game.system))];
+  const matches = allListed.filter(game =>
     (!platform.value || game.system === platform.value) &&
     (!statusFilter.value || stateOf(game) === statusFilter.value) &&
     terms.every(term => term.length === 1
@@ -646,7 +710,7 @@ function renderGames() {
     groups.textContent = 'Keine Spiele für diese Auswahl gefunden.';
     return;
   }
-  for (const system of visiblePlatforms) {
+  for (const system of new Set(matches.map(game => game.system))) {
     const titles = matches.filter(game => game.system === system);
     if (!titles.length) continue;
     const section = document.createElement('section');
@@ -661,6 +725,12 @@ function renderGames() {
       row.className = 'row';
       const title = document.createElement('span');
       title.textContent = displayTitle(game.title);
+      if (game.manual) {
+        const badge = document.createElement('small');
+        badge.className = 'manual-badge';
+        badge.textContent = 'Manuell';
+        title.append(badge);
+      }
       const buttons = document.createElement('div');
       buttons.className = 'status-buttons';
       buttons.setAttribute('role','group');
@@ -673,8 +743,8 @@ function renderGames() {
         button.textContent = state.label;
         button.setAttribute('aria-pressed',String(state.id === stateOf(game)));
         button.addEventListener('click', () => {
-          progress[game.id] = state.id;
-          saveCsv();
+          setGameState(game,state.id);
+          renderManualGames();
           renderDashboard();
           if (statusFilter.value && statusFilter.value !== state.id) {
             renderGames();
@@ -688,6 +758,7 @@ function renderGames() {
         statusChoices.push(button);
         buttons.append(button);
       }
+      if (!game.manual) {
       const plan = document.createElement('button');
       plan.type = 'button';
       plan.className = 'plan-button';
@@ -701,6 +772,7 @@ function renderGames() {
         renderDashboard();
       });
       buttons.append(plan);
+      }
       row.append(title,buttons);
       section.append(row);
     }
