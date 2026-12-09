@@ -1669,7 +1669,12 @@ function renderGames() {
        (statusFilter.value&&stateOf(game)!==statusFilter.value)) continue;
     if(terms.length) {
       const title=searchText(game.title);
-      if(!terms.every(term=>term.length===1 ? title.split(' ').includes(term) : title.includes(term))) continue;
+      const words=title.split(' ');
+      if(!terms.every(term=>{
+        if (/^\p{L}$/u.test(term)) return words.some(word=>word.startsWith(term));
+        if (/^\p{N}$/u.test(term)) return words.includes(term);
+        return title.includes(term);
+      })) continue;
     }
     if(!byPlatform.has(system)) byPlatform.set(system,[]);
     byPlatform.get(system).push(game);
